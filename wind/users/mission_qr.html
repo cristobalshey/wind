@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EcoTrack - Generated QR</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script src="https://cdn.jsdelivr.net/npm/qrcode/build/qrcode.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <style>
+        :root {
+            --primary-green: #02451A;
+            --white: #ffffff;
+            --text-dark: #333;
+            --accent-green: #00E676;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Baloo Da 2', cursive;
+            background-color: var(--primary-green);
+            color: var(--white);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .qr-card {
+            background-color: var(--white);
+            border-radius: 25px;
+            padding: 40px 30px;
+            text-align: center;
+            color: var(--text-dark);
+            width: 100%;
+            max-width: 400px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .qr-title {
+            font-size: 1.6rem;
+            font-weight: 800;
+            margin-bottom: 5px;
+            color: var(--primary-green);
+            text-transform: uppercase;
+        }
+
+        .qr-desc {
+            font-size: 0.9rem;
+            color: #666;
+            margin-bottom: 25px;
+        }
+
+        /* The Mission Code (e.g., MSN-001) */
+        .mission-code-display {
+            background-color: #f4f7f6;
+            padding: 12px 25px;
+            border-radius: 12px;
+            font-weight: 800;
+            font-size: 1.8rem;
+            letter-spacing: 4px;
+            color: var(--primary-green);
+            margin-bottom: 20px;
+            border: 2px dashed #02451A;
+            display: inline-block;
+            font-family: 'Courier New', Courier, monospace;
+        }
+
+        .qr-code-box {
+            margin: 0 auto 20px auto;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #fff;
+            padding: 10px;
+            border-radius: 15px;
+        }
+
+        .ref-id-text {
+            font-size: 0.75rem;
+            color: #aaa;
+            margin-bottom: 25px;
+            font-family: monospace;
+            text-transform: uppercase;
+        }
+
+        .done-btn {
+            background-color: var(--primary-green);
+            color: var(--white);
+            width: 100%;
+            padding: 16px;
+            border: none;
+            border-radius: 15px;
+            font-family: 'Baloo Da 2', cursive;
+            font-size: 1.1rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .done-btn:active { transform: scale(0.96); background-color: #013212; }
+    </style>
+</head>
+<body>
+
+    <div class="qr-card">
+        <div class="qr-title">Mission QR Code</div>
+        <div class="qr-desc">Ipakita ito sa Moderator para sa verification.</div>
+
+        <div id="codeContainer">
+            <div class="mission-code-display" id="missionCodeDisplay">...</div>
+        </div>
+
+        <div class="qr-code-box">
+            <canvas id="qrCanvas"></canvas>
+        </div>
+        
+        <div class="ref-id-text" id="missionIdDisplay">ID: Loading...</div>
+
+        <button class="done-btn" onclick="window.location.href='mission.html'">Done</button>
+    </div>
+
+    <script>
+        // --- CONFIGURATION ---
+        const supabaseUrl = 'https://mkjtmkrtpgyclavfdirv.supabase.co';
+        const supabaseKey = 'sb_publishable_Qp0wsD7oPFqxETL6Eiar8g_Hca-_okH';
+        const supabase = window.supabase.createClient(supabaseUrl, supabaseKey);
+
+        async function initQRPage() {
+            // 1. Check Auth
+            const { data: { session } } = await supabase.auth.getSession();
+            if (!session) {
+                window.location.href = "login.html";
+                return;
+            }
+
+            const currentUser = session.user;
+
+            // 2. Fetch the latest Mission Activity Log
+            // We join with 'projects' to get the human-readable 'code'
+            const { data, error } = await supabase
+                .from('activity_logs')
+                .select(`
+                    id, 
+                    qr_data, 
+                    user_id,
+                    projects (code)
+                `)
+                .eq('user_id', currentUser.id)
+                .eq('activity_type', 'Mission')
+                .order('created_at', { ascending: false })
+                .limit(1)
+                .single();
+
+            if (error || !data) {
+                console.error("Submission not found:", error);
+                document.getElementById('missionIdDisplay').innerText = "No Submission Found";
+                return;
+            }
+
+            // 3. Extract Mission Code (e.g., MSN-101)
+            const missionCode = data.projects?.code || "MSN-???";
+            
+            // 4. Update UI Text
+            document.getElementById('missionCodeDisplay').innerText = missionCode;
+            document.getElementById('missionIdDisplay').innerText = `REF ID: ${data.id}`;
+
+            // 5. Generate QR String
+            // Format: Brand | Type | LogID | UserID | Code
+            const qrPayload = data.qr_data || `EcoTrack|Mission|${data.id}|${currentUser.id}|${missionCode}`;
+
+            // 6. Render QR Code to Canvas
+            QRCode.toCanvas(document.getElementById('qrCanvas'), qrPayload, { 
+                width: 220,
+                margin: 2,
+                color: {
+                    dark: "#02451A", // Brand Green
+                    light: "#ffffff" // Background White
+                }
+            }, function (err) {
+                if (err) console.error("QR Error:", err);
+            });
+        }
+
+        // Run on load
+        initQRPage();
+    </script>
+
+</body>
+</html>

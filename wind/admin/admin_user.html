@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EcoTrack - Resident Management</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <style>
+        :root { --primary-green: #02451A; --accent-green: #00E676; --light-green-bg: #E8F5E9; --sidebar-width: 280px; --text-dark: #333; --text-grey: #777; --white: #ffffff; --bg-color: #f8f9fa; --card-shadow: 0 4px 12px rgba(0,0,0,0.05); --border-color: #e9ecef; --danger-red: #d32f2f; --warning-orange: #ff9800; }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Baloo Da 2', cursive; background-color: var(--bg-color); color: var(--text-dark); display: flex; min-height: 100vh; font-size: 18px; }
+        /* Sidebar */
+        .sidebar { width: var(--sidebar-width); background-color: var(--white); height: 100vh; position: fixed; left: 0; top: 0; border-right: 1px solid var(--border-color); display: flex; flex-direction: column; padding: 25px 0; z-index: 100; overflow-y: auto; }
+        .sidebar-brand { padding: 0 30px 25px 30px; font-size: 2rem; font-weight: 800; color: var(--primary-green); text-transform: uppercase; display: flex; align-items: center; gap: 12px; }
+        .sidebar-logo-img { height: 2.2rem; margin-top: -10px; margin-bottom: 5px; width: auto; display: block; }
+        .nav-menu { list-style: none; flex: 1; display: flex; flex-direction: column; }
+        .nav-item { display: block; }
+        .nav-link { display: flex; align-items: center; padding: 15px 30px; color: var(--text-dark); text-decoration: none; font-weight: 600; font-size: 1.1rem; transition: all 0.2s; border-left: 5px solid transparent; }
+        .nav-link i { width: 30px; font-size: 1.3rem; margin-right: 12px; color: var(--text-grey); }
+        .nav-link:hover { background-color: var(--light-green-bg); color: var(--primary-green); }
+        .nav-link.active { background-color: var(--light-green-bg); color: var(--primary-green); border-left-color: var(--primary-green); }
+        .nav-link.active i { color: var(--primary-green); }
+        .logout-item { margin-top: auto; border-top: 1px solid var(--border-color); padding-top: 15px; }
+        .logout-link { color: #d32f2f !important; }
+        .logout-link i { color: #d32f2f !important; }
+        .logout-link:hover { background-color: #ffebee; }
+        /* Main Content */
+        .main-content { margin-left: var(--sidebar-width); flex: 1; padding: 30px 40px; overflow-x: hidden; }
+        .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+        .page-title { font-size: 2rem; font-weight: 800; color: var(--text-dark); }
+        .admin-profile { display: flex; align-items: center; gap: 12px; cursor: pointer; }
+        .admin-avatar { width: 50px; height: 50px; border-radius: 50%; object-fit: cover; }
+        /* Table */
+        .management-card { background: var(--white); border-radius: 15px; box-shadow: var(--card-shadow); border: 1px solid var(--border-color); overflow: hidden; }
+        .table-filters { display: flex; padding: 20px 25px; border-bottom: 1px solid var(--border-color); gap: 15px; }
+        .filter-btn { background: none; border: none; font-family: 'Baloo Da 2', cursive; font-size: 1rem; font-weight: 700; color: var(--text-grey); cursor: pointer; padding-bottom: 5px; border-bottom: 3px solid transparent; transition: all 0.2s; }
+        .filter-btn.active { color: var(--primary-green); border-bottom-color: var(--primary-green); }
+        .filter-btn:hover { color: var(--primary-green); }
+        .table-container { overflow-x: auto; }
+        .residents-table { width: 100%; border-collapse: collapse; min-width: 800px; }
+        .residents-table th { text-align: left; padding: 15px 25px; background-color: #f8f9fa; color: var(--text-grey); font-weight: 700; font-size: 0.9rem; text-transform: uppercase; }
+        .residents-table td { padding: 20px 25px; border-bottom: 1px solid #f0f0f0; vertical-align: middle; }
+        .user-cell { display: flex; align-items: center; gap: 15px; }
+        .table-avatar { width: 40px; height: 40px; border-radius: 50%; background-color: #eee; object-fit: cover; }
+        .user-info h4 { margin: 0; font-size: 1rem; font-weight: 700; line-height: 1.2; }
+        .user-info span { font-size: 0.85rem; color: var(--text-grey); }
+        /* Badges */
+        .status-badge { padding: 5px 12px; border-radius: 20px; font-size: 0.85rem; font-weight: 700; text-transform: uppercase; display: inline-block; }
+        .status-verified { background-color: #E8F5E9; color: #2E7D32; }
+        .status-pending { background-color: #FFF3E0; color: #EF6C00; }
+        .status-banned { background-color: #FFEBEE; color: #C62828; }
+        .status-rejected { background-color: #FFEBEE; color: #C62828; }
+        /* Buttons */
+        .btn-view-manage { background-color: #E3F2FD; color: #1976D2; border: 1px solid #1976D2; padding: 8px 20px; border-radius: 25px; font-family: 'Baloo Da 2', cursive; font-size: 0.9rem; font-weight: 700; cursor: pointer; transition: all 0.2s; display: inline-flex; align-items: center; gap: 8px; }
+        .btn-view-manage:hover { background-color: #1976D2; color: white; }
+        /* Modal */
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); display: flex; justify-content: center; align-items: center; z-index: 1000; opacity: 0; pointer-events: none; transition: opacity 0.3s; }
+        .modal-overlay.active { opacity: 1; pointer-events: auto; }
+        .user-modal { 
+            background: var(--white); 
+            padding: 30px; 
+            border-radius: 20px; 
+            width: 90%; 
+            max-width: 500px; 
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2); 
+            transform: scale(0.9); 
+            transition: transform 0.3s; 
+            /* MODIFICATION: Make modal content scrollable */
+            max-height: 90vh; /* Limit height to 90% of viewport height */
+            overflow-y: auto; /* Enable vertical scrolling */
+        }
+        .modal-overlay.active .user-modal { transform: scale(1); }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid var(--border-color); padding-bottom: 15px; }
+        .modal-title { font-size: 1.3rem; font-weight: 800; color: var(--primary-green); }
+        .close-modal { font-size: 1.5rem; cursor: pointer; color: var(--text-grey); }
+        .detail-row { display: flex; justify-content: space-between; margin-bottom: 15px; font-size: 1rem; }
+        .detail-label { font-weight: 600; color: var(--text-grey); }
+        .detail-val { font-weight: 700; color: var(--text-dark); }
+        .id-preview, .selfie-preview { width: 100%; height: 200px; background-color: #eee; border-radius: 10px; margin-top: 15px; display: flex; justify-content: center; align-items: center; overflow: hidden; position: relative; }
+        .id-preview img, .selfie-preview img { width: 100%; height: 100%; object-fit: cover; cursor: pointer; }
+        /* Buttons inside Modal */
+        .decision-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 20px; }
+        .btn-decision { padding: 12px; border-radius: 10px; border: none; font-weight: 700; cursor: pointer; font-size: 0.9rem; display: flex; justify-content: center; align-items: center; gap: 8px; transition: transform 0.1s; font-family: 'Baloo Da 2', cursive; }
+        .btn-decision:active { transform: scale(0.98); }
+        .btn-approve { background: var(--accent-green); color: var(--primary-green); grid-column: 1 / -1; }
+        .btn-reject { background: #ffebee; color: var(--danger-red); }
+        .btn-ban { background: #333; color: white; }
+        .btn-remove { background: #d32f2f; color: white; }
+        
+        /* 2. SweetAlert Font Customization */
+        .swal2-popup { font-family: 'Baloo Da 2', cursive !important; }
+
+        @media (max-width: 768px) { .sidebar { width: 0; padding: 0; overflow: hidden; } .main-content { margin-left: 0; padding: 20px; } }
+    </style>
+</head>
+<body>
+
+
+<nav class="sidebar">
+    <div class="sidebar-brand">
+        <img src="images/re.png" alt="Logo" class="sidebar-logo-img">
+        EcoTrack
+    </div>
+
+    <ul class="nav-menu">
+
+        <li class="nav-item">
+            <a href="admin_dashboard.html" class="nav-link ">
+                <i class="fa-solid fa-gauge"></i> Dashboard
+            </a>
+        </li>
+
+        <li class="nav-item">
+            <a href="admin_user.html" class="nav-link active">
+                <i class="fa-solid fa-users"></i> Users
+            </a>
+        </li>
+
+        <li class="nav-item">
+            <a href="admin_moderator.html" class="nav-link">
+                <i class="fa-solid fa-user-shield"></i> Moderators / Staff
+            </a>
+        </li>
+
+        <li class="nav-item">
+            <a href="admin_rewards.html" class="nav-link ">
+                <i class="fa-solid fa-gift"></i> Reward Redemption
+            </a>
+        </li>
+
+        <li class="nav-item">
+            <a href="admin_reports.html" class="nav-link">
+                <i class="fa-solid fa-file-lines"></i> Reports
+            </a>
+        </li>
+
+        <li class="nav-item">
+            <a href="admin_projects.html" class="nav-link">
+                <i class="fa-solid fa-diagram-project"></i> Project Creation<br>
+                <span style="font-size:0.85rem; margin-left:43px; color:#777;"></span>
+            </a>
+        </li>
+
+        <li class="nav-item">
+            <a href="admin_community.html" class="nav-link ">
+                <i class="fa-solid fa-comments"></i> Community<br>
+                <span style="font-size:0.85rem; margin-left:43px; color:#777;"></span>
+            </a>
+        </li>
+
+        <li class="nav-item">
+            <a href="admin_budgets.html" class="nav-link">
+                <i class="fa-solid fa-wallet"></i> Budgets
+            </a>
+        </li>
+
+        
+        <li class="nav-item logout-item">
+            <a href="login.html" class="nav-link logout-link">
+                <i class="fa-solid fa-right-from-bracket"></i> Logout
+            </a>
+        </li>
+
+    </ul>
+</nav>
+
+<div class="main-content">
+    <div class="top-bar" style="flex-direction: column; align-items: flex-start; gap: 10px;">
+        <div class="page-title">Resident Management</div>
+        <input type="text" id="searchInput" placeholder="Search resident name..." onkeyup="searchByName()" 
+                style="padding: 10px 15px; border-radius: 25px; border: 1px solid #ccc; font-size: 1rem; width: 300px;">
+        
+        <div class="admin-profile" style="position: absolute; right: 40px; top: 35px;">
+            <div class="profile-info" style="display: flex; align-items: center; gap: 10px; margin-left: 15px;">
+            </div>
+        </div>
+    </div>
+
+    <div class="management-card">
+        <div class="table-filters">
+            <button class="filter-btn active" onclick="filterTable('all')">All Residents</button>
+            <button class="filter-btn" onclick="filterTable('pending')">Pending</button>
+            <button class="filter-btn" onclick="filterTable('verified')">Verified</button>
+            <button class="filter-btn" onclick="filterTable('rejected')">Rejected</button>
+        </div>
+
+        <div class="table-container">
+            <table class="residents-table">
+                <thead>
+                    <tr>
+                        <th>User Profile</th>
+                        <th>Address</th>
+                        <th>Date Registered</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="userTableBody">
+                    <tr><td colspan="5" style="text-align:center;">Loading data...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="modal-overlay" id="userModal">
+    <div class="user-modal">
+        <div class="modal-header">
+            <div class="modal-title">Resident Details</div>
+            <i class="fa-solid fa-xmark close-modal" onclick="closeModal()"></i>
+        </div>
+        <div class="modal-body">
+            <div class="detail-row"><span class="detail-label">Full Name:</span><span class="detail-val" id="modalName">--</span></div>
+            <div class="detail-row"><span class="detail-label">Address:</span><span class="detail-val" id="modalAddress">--</span></div>
+            <div class="detail-row"><span class="detail-label">Contact:</span><span class="detail-val" id="modalContact">--</span></div>
+            <div class="detail-row"><span class="detail-label">DOB:</span><span class="detail-val" id="modalDOB">--</span></div>
+            <div class="detail-row"><span class="detail-label">ID Type:</span><span class="detail-val" id="modalIdType">--</span></div>
+
+            <div style="font-size:0.8rem; font-weight:700; margin-top:10px;">ID Proof:</div>
+            <div class="id-preview"><img id="modalIdImg" src="" onclick="window.open(this.src)"></div>
+            
+            <div style="font-size:0.8rem; font-weight:700; margin-top:10px;">Selfie Proof:</div>
+            <div class="selfie-preview"><img id="modalSelfieImg" src="" onclick="window.open(this.src)"></div>
+
+            <hr style="margin:20px 0;">
+            <div class="decision-actions" id="actionButtons"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const supabase = window.supabase.createClient('https://mkjtmkrtpgyclavfdirv.supabase.co', 'sb_publishable_Qp0wsD7oPFqxETL6Eiar8g_Hca-_okH');
+    let currentRequests = []; 
+    let currentRowData = null; 
+
+    async function fetchRequests() {
+        const { data, error } = await supabase.from('verification_requests').select('*').order('created_at', { ascending: false });
+        if (error) {
+            console.error("Error fetching:", error);
+            document.getElementById('userTableBody').innerHTML = `<tr><td colspan="5">Error loading data.</td></tr>`;
+        } else {
+            currentRequests = data;
+            renderTable(data);
+        }
+    }
+
+    function renderTable(data) {
+        const tbody = document.getElementById('userTableBody');
+        tbody.innerHTML = '';
+        if(data.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;">No requests found.</td></tr>`;
+            return;
+        }
+        data.forEach(req => {
+            const date = new Date(req.created_at).toLocaleDateString();
+            const statusClass = `status-${req.status}`;
+            const shortAddress = req.address && req.address.length > 30 ? req.address.substring(0, 30) + "..." : (req.address || "N/A");
+            const row = `
+                <tr class="row-item" data-status="${req.status}">
+                    <td>
+                        <div class="user-cell">
+                            <img src="${req.selfie_image_url || 'https://ui-avatars.com/api/?name='+req.full_name}" class="table-avatar">
+                            <div class="user-info"><h4>${req.full_name}</h4><span>${req.contact_number}</span></div>
+                        </div>
+                    </td>
+                    <td>${shortAddress}</td>
+                    <td>${date}</td>
+                    <td class="status-cell"><span class="status-badge ${statusClass}">${req.status}</span></td>
+                    <td class="action-cell">
+                        <button class="btn-view-manage" onclick="openModal('${req.id}')"><i class="fa-solid fa-eye"></i> View</button>
+                    </td>
+                </tr>`;
+            tbody.innerHTML += row;
+        });
+    }
+
+    function filterTable(status) {
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+        event.target.classList.add('active');
+        renderTable(status === 'all' ? currentRequests : currentRequests.filter(req => req.status === status));
+    }
+
+    function searchByName() {
+        const val = document.getElementById('searchInput').value.toLowerCase();
+        renderTable(currentRequests.filter(req => req.full_name.toLowerCase().includes(val)));
+    }
+
+    function openModal(id) {
+        const req = currentRequests.find(r => r.id === id);
+        currentRowData = req;
+        document.getElementById('modalName').innerText = req.full_name;
+        document.getElementById('modalAddress').innerText = req.address;
+        document.getElementById('modalContact').innerText = req.contact_number;
+        document.getElementById('modalDOB').innerText = req.dob;
+        document.getElementById('modalIdType').innerText = req.id_type || "N/A";
+        document.getElementById('modalIdImg').src = req.id_image_url || "";
+        document.getElementById('modalSelfieImg').src = req.selfie_image_url || "";
+
+        const btnDiv = document.getElementById('actionButtons');
+        btnDiv.innerHTML = '';
+
+        if (req.status === 'pending') {
+            btnDiv.innerHTML = `
+                <button class="btn-decision btn-approve" onclick="updateStatus('${req.id}', 'verified')"><i class="fa-solid fa-check"></i> Approve</button>
+                <button class="btn-decision btn-reject" onclick="updateStatus('${req.id}', 'rejected')"><i class="fa-solid fa-xmark"></i> Reject</button>`;
+        } else if (req.status === 'verified') {
+            btnDiv.innerHTML = `<button class="btn-decision btn-ban" onclick="updateStatus('${req.id}', 'banned')"><i class="fa-solid fa-ban"></i> Ban User</button>`;
+        } else if (req.status === 'banned') {
+            btnDiv.innerHTML = `
+                <button class="btn-decision btn-approve" onclick="updateStatus('${req.id}', 'verified')"><i class="fa-solid fa-arrow-rotate-left"></i> Re-Activate</button>
+                <button class="btn-decision btn-remove" onclick="deleteUser('${req.id}')"><i class="fa-solid fa-trash"></i> Permanently Remove</button>`;
+        } else if (req.status === 'rejected') {
+            btnDiv.innerHTML = `
+                <button class="btn-decision btn-approve" onclick="updateStatus('${req.id}', 'verified')"><i class="fa-solid fa-check"></i> Re-Evaluate (Approve)</button>
+                <button class="btn-decision btn-remove" onclick="deleteUser('${req.id}')"><i class="fa-solid fa-trash"></i> Remove Record</button>`;
+        }
+        document.getElementById('userModal').classList.add('active');
+    }
+
+    function closeModal() { document.getElementById('userModal').classList.remove('active'); }
+
+    // --- 3. SWEET ALERT LOGIC ---
+    async function updateStatus(id, newStatus) {
+        let actionText = newStatus === 'banned' ? "BAN" : newStatus.toUpperCase();
+        
+        const result = await Swal.fire({
+            title: `Mark as ${newStatus}?`,
+            text: `Are you sure you want to ${actionText} this user?`,
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#02451A',
+            cancelButtonColor: '#d33',
+            confirmButtonText: 'Yes, do it!'
+        });
+
+        if (result.isConfirmed) {
+            const { error } = await supabase.from('verification_requests').update({ status: newStatus }).eq('id', id);
+            if (error) {
+                Swal.fire('Error!', error.message, 'error');
+            } else {
+                Swal.fire('Updated!', `User has been marked as ${newStatus}.`, 'success');
+                closeModal();
+                fetchRequests();
+            }
+        }
+    }
+
+    async function deleteUser(id) {
+        const result = await Swal.fire({
+            title: 'Are you sure?',
+            text: "You won't be able to revert this! This permanently deletes the record.",
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#d32f2f',
+            cancelButtonColor: '#3085d6',
+            confirmButtonText: 'Yes, delete it!'
+        });
+
+        if (result.isConfirmed) {
+            const { error } = await supabase.from('verification_requests').delete().eq('id', id);
+            if (error) {
+                Swal.fire('Error!', error.message, 'error');
+            } else {
+                Swal.fire('Deleted!', 'User record has been deleted.', 'success');
+                closeModal();
+                fetchRequests();
+            }
+        }
+    }
+
+    async function logout() {
+        const result = await Swal.fire({
+            title: 'Logout?',
+            text: "Are you sure you want to sign out?",
+            icon: 'question',
+            showCancelButton: true,
+            confirmButtonColor: '#02451A',
+            cancelButtonColor: '#d33',
+            confirmButtonText: 'Yes, Logout'
+        });
+
+        if (result.isConfirmed) {
+            await supabase.auth.signOut();
+            window.location.href = "login.html";
+        }
+    }
+
+    fetchRequests();
+</script>
+</body>
+</html>

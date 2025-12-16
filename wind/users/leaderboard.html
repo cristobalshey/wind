@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EcoTrack - Leaderboard</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <style>
+        :root {
+            --primary-green: #02451A;
+            --accent-green: #00E676; 
+            --light-green-bg: #C8E6C9; 
+            --white: #ffffff;
+            --text-dark: #333;
+            --accent-yellow: #FFD700;
+            --silver: #C0C0C0;
+            --bronze: #CD7F32;
+            --card-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Baloo Da 2', cursive;
+            background-color: #f4f7f6;
+            color: var(--text-dark);
+            min-height: 100vh;
+            padding-bottom: 160px;
+        }
+
+        /* --- Header --- */
+        .top-header {
+            position: sticky; top: 0; background-color: var(--white);
+            padding: 15px 20px; display: flex; justify-content: space-between;
+            align-items: center; box-shadow: 0 2px 10px rgba(0,0,0,0.05); z-index: 100;
+        }
+
+        .logo-text { color: var(--primary-green); font-size: 1.5rem; font-weight: 800; text-transform: uppercase; }
+        .header-right { display: flex; align-items: center; gap: 15px; }
+
+        /* Notification Bell (Now the only element on the right) */
+        .notif-icon { font-size: 1.4rem; color: var(--primary-green); cursor: pointer; transition: transform 0.2s; }
+        .notif-icon:hover { transform: scale(1.1); }
+
+        /* --- Main Content Area --- */
+        .main-container {
+            padding: 20px; width: 100%; max-width: 600px; 
+            margin: 0 auto; transition: max-width 0.3s ease;
+        }
+
+        /* Tabs */
+        .tabs-container { display: flex; justify-content: space-between; margin-bottom: 25px; gap: 10px; }
+        .tab-btn {
+            flex: 1; padding: 10px 0; border-radius: 25px;
+            border: 2px solid var(--primary-green); background: transparent;
+            color: var(--primary-green); font-family: 'Baloo Da 2', cursive;
+            font-weight: 700; font-size: 0.8rem; text-transform: uppercase;
+            cursor: pointer; transition: all 0.2s; text-align: center; text-decoration: none;
+        }
+        .tab-btn.active { background-color: var(--primary-green); color: white; }
+
+        /* Banner */
+        .instruction-banner {
+            background-color: var(--white); border-radius: 15px; padding: 15px;
+            display: flex; align-items: center; justify-content: space-between;
+            margin-bottom: 20px; box-shadow: var(--card-shadow); border: 1px solid #eee; width: 100%; 
+        }
+
+        .instruction-text {
+            font-size: 0.8rem; font-weight: 700; color: var(--primary-green);
+            text-transform: uppercase; line-height: 1.3; max-width: 85%;
+        }
+
+        .instruction-icon { font-size: 1.5rem; color: var(--text-dark); }
+
+        /* Leaderboard Container */
+        .leaderboard-wrapper {
+            background-color: #D1F2D3; border-radius: 20px; padding: 20px;
+            min-height: 400px; position: relative;
+        }
+        
+        .loading-state { text-align: center; color: #666; margin-top: 50px; font-weight: 600; }
+
+        /* Ranking Card */
+        .rank-card {
+            background-color: var(--white); border-radius: 15px; padding: 15px 20px;
+            margin-bottom: 12px; box-shadow: 0 4px 8px rgba(0,0,0,0.05);
+            display: flex; align-items: center; transition: transform 0.2s, padding 0.3s ease;
+        }
+
+        .rank-card:active { transform: scale(0.98); }
+
+        /* Rank Number/Icon */
+        .rank-position {
+            font-size: 1.2rem; font-weight: 800; width: 30px; text-align: center;
+            color: var(--text-dark); margin-right: 15px; transition: font-size 0.3s;
+        }
+        /* .rank-details (Points) is removed */
+
+        .trophy-icon { font-size: 1.4rem; transition: font-size 0.3s; }
+
+        .gold { color: var(--accent-yellow); text-shadow: 0 2px 2px rgba(0,0,0,0.1); }
+        .silver { color: var(--silver); text-shadow: 0 2px 2px rgba(0,0,0,0.1); }
+        .bronze { color: var(--bronze); text-shadow: 0 2px 2px rgba(0,0,0,0.1); }
+
+        /* User Avatar */
+        .rank-avatar {
+            width: 40px; height: 40px; border-radius: 50%; background-color: #eee;
+            margin-right: 15px; display: flex; justify-content: center; align-items: center;
+            font-size: 1.2rem; color: #aaa; border: 2px solid transparent; transition: width 0.3s, height 0.3s;
+        }
+        
+        .rank-1 .rank-avatar { border-color: var(--accent-yellow); background-color: #fff9c4; color: var(--accent-yellow); }
+        .rank-2 .rank-avatar { border-color: var(--silver); background-color: #f5f5f5; color: var(--silver); }
+        .rank-3 .rank-avatar { border-color: var(--bronze); background-color: #efebe9; color: var(--bronze); }
+
+        /* User Details */
+        .rank-info { flex: 1; }
+
+        .rank-name { font-weight: 700; font-size: 0.95rem; color: var(--text-dark); line-height: 1.2; transition: font-size 0.3s; }
+        
+        /* Rank Title is LEVEL */
+        .rank-title { 
+            font-size: 0.9rem; /* Increased size since rank-details is gone */
+            color: var(--primary-green); 
+            text-transform: uppercase; 
+            font-weight: 800; 
+            transition: font-size 0.3s; 
+        }
+
+        /* Score (CHALLENGE COUNT) */
+        .rank-score {
+            font-weight: 800; 
+            font-size: 1.2rem; 
+            color: var(--primary-green);
+            background-color: #E8F5E9; 
+            padding: 5px 10px; 
+            border-radius: 12px;
+            text-align: center;
+        }
+        .score-label {
+            font-size: 0.7rem; 
+            color: #999; 
+            text-transform: uppercase; 
+            display: block;
+            margin-top: 2px;
+        }
+
+        /* --- Sticky User Rank (Bottom) --- */
+        .my-rank-container {
+            position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%);
+            width: 100%; max-width: 600px; padding: 0 20px 15px 20px;
+            z-index: 99; pointer-events: none; transition: max-width 0.3s ease;
+        }
+
+        .my-rank-card {
+            background-color: var(--primary-green); color: white; border-radius: 15px;
+            padding: 15px 20px; display: flex; align-items: center;
+            box-shadow: 0 -4px 10px rgba(0,0,0,0.15); pointer-events: auto; transition: padding 0.3s;
+        }
+
+        .my-rank-card .rank-position { color: white; }
+        .my-rank-card .rank-name { color: white; }
+        .my-rank-card .rank-title { color: var(--accent-yellow); font-weight: 800; } 
+        .my-rank-card .rank-score { 
+            background-color: rgba(255,255,255,0.2); 
+            color: white; 
+            font-size: 1.2rem; 
+        }
+        .my-rank-card .rank-avatar { background-color: rgba(255,255,255,0.2); color: white; border: none; }
+        .my-rank-card .score-label { color: rgba(255,255,255,0.7); }
+
+        /* --- Bottom Navigation --- */
+        .bottom-nav-container {
+            position: fixed; bottom: 20px; left: 0; width: 100%; display: flex;
+            justify-content: center; z-index: 100; pointer-events: none;
+        }
+
+        .bottom-nav {
+            pointer-events: auto; background-color: var(--primary-green); width: 90%;
+            max-width: 400px; height: 65px; border-radius: 35px; display: flex;
+            justify-content: space-around; align-items: center; box-shadow: 0 5px 20px rgba(0,0,0,0.2);
+            padding: 0 10px; transition: max-width 0.3s ease;
+        }
+
+        .nav-item {
+            color: rgba(255, 255, 255, 0.6); font-size: 1.4rem; text-decoration: none;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            width: 50px; height: 50px; border-radius: 50%; transition: all 0.2s ease;
+        }
+
+        .nav-item:hover { color: white; }
+
+        .nav-item.active {
+            color: var(--primary-green); background-color: white; transform: translateY(-5px);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+        }
+
+        /* --- RESPONSIVE MEDIA QUERIES --- */
+        @media (min-width: 768px) {
+            .main-container { max-width: 900px; padding: 40px; }
+            .rank-card { padding: 20px 30px; margin-bottom: 20px; }
+            .rank-avatar { width: 60px; height: 60px; font-size: 1.5rem; margin-right: 25px; }
+            .rank-position { font-size: 1.5rem; width: 50px; }
+            .rank-name { font-size: 1.2rem; }
+            .rank-title { font-size: 1.1rem; }
+            .rank-score { font-size: 1.5rem; padding: 8px 15px; }
+            .trophy-icon { font-size: 1.8rem; }
+            .my-rank-container { max-width: 900px; padding: 0 40px 20px 40px; }
+            .my-rank-card { padding: 20px 30px; }
+            .bottom-nav { max-width: 500px; height: 75px; }
+            .nav-item i { font-size: 1.6rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="top-header">
+        <div class="logo-text">ECOTRACK</div>
+        <div class="header-right">
+        
+<i class="fa-solid fa-bell notif-icon" onclick="window.location.href='notification.html'"></i>
+        </div>
+    </div>
+
+    <div class="main-container">
+        
+        <div class="tabs-container">
+            <a href="mission.html" class="tab-btn">MISSION</a>
+            <a href="quiz.html" class="tab-btn">QUIZ</a>
+            <a href="#" class="tab-btn active">LEADERBOARD</a>
+        </div>
+
+        <div class="instruction-banner">
+            <div class="instruction-text">
+                TOP ECO WARRIORS RANKED BY CHALLENGES DONE
+            </div>
+            <i class="fa-solid fa-trophy instruction-icon"></i>
+        </div>
+
+        <div class="leaderboard-wrapper" id="leaderboardList">
+            <div class="loading-state"><i class="fa-solid fa-spinner fa-spin"></i> Loading Leaderboard...</div>
+        </div>
+
+    </div>
+
+    <div class="my-rank-container">
+        <div class="my-rank-card" id="myRankCard">
+            <div class="rank-position">--</div>
+            <div class="rank-avatar"><i class="fa-solid fa-user"></i></div>
+            <div class="rank-info">
+                <div class="rank-name">You (Loading...)</div>
+                <div class="rank-title">--</div>
+            </div>
+            <div class="rank-score">
+                0
+                <span class="score-label">Challenges Done</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="bottom-nav-container">
+        <nav class="bottom-nav">
+            <a href="feed.html" class="nav-item">
+                <i class="fa-solid fa-list-ul"></i>
+            </a>
+            
+            <a href="home_game.html" class="nav-item">
+                <i class="fa-solid fa-gamepad"></i>
+            </a>
+            
+            <a href="stat.html" class="nav-item ">
+                <i class="fa-solid fa-chart-simple"></i>
+            </a>
+            
+            <a href="profile.html" class="nav-item">
+                <i class="fa-regular fa-user"></i>
+            </a>
+        </nav>
+    </div>
+
+<script>
+    // --- CONFIGURATION ---
+    const supabaseUrl = 'https://mkjtmkrtpgyclavfdirv.supabase.co';
+    const supabaseKey = 'sb_publishable_Qp0wsD7oPFqxETL6Eiar8g_Hca-_okH';
+    const supabase = window.supabase.createClient(supabaseUrl, supabaseKey);
+
+    let currentUser = null;
+
+    // --- Helper Function ---
+    function getRankTitle(rank, level) {
+        // Display rank title based on calculated level
+        if (rank === 1) return 'Level ' + level + ' | Eco Champion';
+        if (rank === 2) return 'Level ' + level + ' | Eco Master';
+        if (rank === 3) return 'Level ' + level + ' | Eco Master';
+        return 'Level ' + level;
+    }
+    
+    function getDisplayName(user) {
+        return user.email ? user.email.split('@')[0] : 'Player';
+    }
+    
+    // --- Data Fetching and Initialization ---
+
+    async function initPage() {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (!session) { window.location.href = "login.html"; return; }
+        currentUser = session.user;
+
+        // loadTotalPoints removed as requested
+        await fetchLeaderboardData();
+    }
+
+    // --- Core Leaderboard Logic ---
+    async function fetchLeaderboardData() {
+        const leaderboardList = document.getElementById('leaderboardList');
+        
+        // --- 1. Fetch Ranking Data from the SQL View ---
+        // Query the view, explicitly sorting by challenges_done (DESC) and total_points (DESC)
+        
+        const { data: rankingData, error: viewError } = await supabase
+            .from('leaderboard_ranking')
+            .select('user_id, challenges_done, total_points, user_level') 
+            .order('challenges_done', { ascending: false })
+            .order('total_points', { ascending: false });
+
+        if (viewError) {
+            console.error("Error fetching leaderboard from view:", viewError);
+            leaderboardList.innerHTML = '<div class="loading-state">Error loading leaderboard data. (Check RLS on leaderboard_ranking view)</div>';
+            return;
+        }
+        
+        // Process all retrieved data
+        processRankingData(rankingData);
+    }
+    
+    // --- Processing Function (Handles ranking and rendering) ---
+    function processRankingData(rankingData) {
+        const leaderboardList = document.getElementById('leaderboardList');
+        
+        // Calculate the dense rank (1, 2, 2, 3, 4...)
+        let currentRank = 0;
+        let lastChallenges = -1;
+        let lastPoints = -1; // Keep lastPoints for tie-breaker logic
+        
+        leaderboardList.innerHTML = ''; // Clear loading state
+
+        let myRankData = null;
+        
+        rankingData.forEach((rankEntry, index) => {
+            const challenges = rankEntry.challenges_done || 0;
+            const points = rankEntry.total_points || 0;
+            const level = rankEntry.user_level || 0; 
+            const userId = rankEntry.user_id;
+            
+            // Calculate DENSE Rank (only increment rank if score metrics change)
+            if (challenges !== lastChallenges || points !== lastPoints) {
+                currentRank = index + 1;
+            }
+            
+            const rank = currentRank;
+            
+            lastChallenges = challenges;
+            lastPoints = points;
+            
+            const isMe = userId === currentUser.id;
+
+            if (isMe) {
+                myRankData = { rank: rank, points: points, challenges: challenges, level: level };
+                renderMyRank(myRankData); // Update sticky bar
+            }
+            
+            // Render ALL fetched users
+            renderRankCard({
+                rank: rank,
+                userId: userId,
+                challenges: challenges,
+                level: level, 
+                isMe: isMe
+            });
+        });
+        
+        if (rankingData.length === 0) {
+            leaderboardList.innerHTML = '<div class="loading-state">No challenges or points recorded yet! Start a mission or quiz.</div>';
+        }
+    }
+
+    function renderRankCard(data) {
+        const leaderboardList = document.getElementById('leaderboardList');
+        
+        let rankContent;
+        let rankClass = '';
+        const rank = data.rank;
+        const displayName = data.isMe ? 'You (Player)' : `${data.userId.substring(0, 8)}...`; 
+
+        // Top 3 Visuals
+        if (rank === 1) {
+            rankContent = `<i class="fa-solid fa-trophy trophy-icon gold"></i>`;
+            rankClass = 'rank-1';
+        } else if (rank === 2) {
+            rankContent = `<i class="fa-solid fa-trophy trophy-icon silver"></i>`;
+            rankClass = 'rank-2';
+        } else if (rank === 3) {
+            rankContent = `<i class="fa-solid fa-trophy trophy-icon bronze"></i>`;
+            rankClass = 'rank-3';
+        } else {
+            rankContent = rank;
+        }
+        
+        const cardHTML = `
+            <div class="rank-card ${rankClass}">
+                <div class="rank-position">${rankContent}</div>
+                <div class="rank-avatar"><i class="fa-solid fa-user"></i></div>
+                <div class="rank-info">
+                    <div class="rank-name">${displayName}</div>
+                    <div class="rank-title">${getRankTitle(rank, data.level)}</div>
+                    </div>
+                <div class="rank-score">
+                    ${data.challenges}
+                    <span class="score-label">Challenges Done</span>
+                </div>
+            </div>
+        `;
+        
+        leaderboardList.innerHTML += cardHTML;
+    }
+    
+    function renderMyRank(data) {
+        const myRankCard = document.getElementById('myRankCard');
+        
+        const displayName = getDisplayName(currentUser);
+        const rankTitle = getRankTitle(data.rank, data.level);
+        
+        myRankCard.innerHTML = `
+            <div class="rank-position">${data.rank}</div>
+            <div class="rank-avatar"><i class="fa-solid fa-user"></i></div>
+            <div class="rank-info">
+                <div class="rank-name">You (${displayName})</div>
+                <div class="rank-title">${rankTitle}</div>
+                </div>
+            <div class="rank-score">
+                ${data.challenges}
+                <span class="score-label">Challenges Done</span>
+            </div>
+        `;
+    }
+
+    initPage();
+</script>
+
+</body>
+</html>

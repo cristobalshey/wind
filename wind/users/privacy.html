@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Privacy Policy - EcoTrack</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        :root {
+            --primary-green: #02451A;
+            --text-dark: #333333;
+            --text-light: #555555;
+            --bg-color: #f4f7f6;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Baloo Da 2', cursive; /* Branding Consistency */
+            background-color: var(--bg-color);
+            color: var(--text-dark);
+            line-height: 1.6;
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        /* --- Fixed Header for Mobile Standard --- */
+        .app-header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            background-color: var(--primary-green);
+            color: white;
+            padding: 15px 20px;
+            display: flex;
+            align-items: center;
+            z-index: 100;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .back-btn {
+            font-size: 1.2rem;
+            cursor: pointer;
+            margin-right: 15px;
+            color: white;
+            transition: opacity 0.2s;
+        }
+        
+        .back-btn:hover {
+            opacity: 0.8;
+        }
+
+        .header-title {
+            font-size: 1.2rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        /* --- Main Content Container --- */
+        .content-container {
+            width: 100%;
+            max-width: 800px;
+            background: white;
+            margin-top: 70px; /* Space for fixed header */
+            margin-bottom: 40px;
+            padding: 30px 25px;
+            border-radius: 0 0 20px 20px; /* Rounded bottom only on mobile */
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            animation: slideUp 0.4s ease-out;
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* --- Typography & Styling --- */
+        h1 {
+            font-size: 1.8rem;
+            color: var(--primary-green);
+            margin-bottom: 10px;
+            font-weight: 800;
+            text-align: center;
+        }
+
+        /* Badge style for Date */
+        .date-badge {
+            display: inline-block;
+            background-color: #e8f5e9; /* Light green bg */
+            color: var(--primary-green);
+            font-size: 0.85rem;
+            font-weight: 700;
+            padding: 5px 12px;
+            border-radius: 20px;
+            margin-bottom: 25px;
+            width: 100%;
+            text-align: center;
+        }
+
+        p {
+            margin-bottom: 15px;
+            color: var(--text-light);
+            font-size: 0.95rem;
+            text-align: left; /* Standard for mobile readability */
+        }
+
+        h3 {
+            color: var(--primary-green);
+            font-size: 1.2rem;
+            margin-top: 30px;
+            margin-bottom: 10px;
+            font-weight: 700;
+            border-bottom: 2px solid #eee;
+            padding-bottom: 5px;
+        }
+
+        ul {
+            padding-left: 20px;
+            margin-bottom: 15px;
+        }
+
+        li {
+            margin-bottom: 8px;
+            color: var(--text-light);
+            font-size: 0.95rem;
+        }
+
+        /* Highlights */
+        strong {
+            color: var(--text-dark);
+            font-weight: 700;
+        }
+
+        /* Contact Section */
+        .contact-box {
+            background-color: #f9f9f9;
+            border-left: 5px solid var(--primary-green);
+            padding: 15px;
+            margin-top: 20px;
+            border-radius: 5px;
+        }
+
+        /* Desktop Adjustment */
+        @media (min-width: 768px) {
+            .content-container {
+                margin-top: 90px;
+                border-radius: 20px;
+                padding: 50px;
+            }
+            h1 { font-size: 2.2rem; }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header class="app-header">
+        <i class="fas fa-arrow-left back-btn" onclick="window.history.back()"></i>
+        <div class="header-title">Privacy Policy</div>
+    </header>
+
+    <div class="content-container">
+        <h1>ECOTRACK</h1>
+        <div class="date-badge">Effective Date: November 26, 2025</div>
+
+        <p>This Privacy Policy explains how Ecotrack ("we", "us", or "our") collects, uses, stores, and protects your personal data when you use our gamified recycling mobile web application ("Ecotrack" or the "App"). By using Ecotrack, you consent to the practices described in this policy.</p>
+
+        <h3>1. Information We Collect</h3>
+        <p><strong>A. Information You Provide</strong></p>
+        <ul>
+            <li>Name & Email Address</li>
+            <li>Password (encrypted)</li>
+            <li>Government-issued ID (photo or scan)</li>
+            <li>Selfie or profile photo</li>
+            <li>Photos of recyclable items for missions</li>
+            <li>Quiz answers</li>
+            <li>Location (for mapping user address)</li>
+            <li>Contact information for claiming rewards</li>
+        </ul>
+
+        <p><strong>B. Information Collected Automatically</strong></p>
+        <ul>
+            <li>Device information (browser, OS, device type)</li>
+            <li>IP address</li>
+            <li>Usage behavior (missions completed, points earned, time spent)</li>
+            <li>Cookies for session management and analytics</li>
+            <li><strong>Note:</strong> No sensitive biometric data is collected.</li>
+        </ul>
+
+        <h3>2. How We Use Your Data</h3>
+        <ul>
+            <li>Verify your identity and prevent duplicate accounts</li>
+            <li>Validate recycling submissions</li>
+            <li>Award points and rewards fairly</li>
+            <li>Display leaderboards</li>
+            <li>Improve missions, quizzes, and game difficulty</li>
+            <li>Secure the app and prevent fraud</li>
+            <li>Communicate updates, reward notifications, and announcements</li>
+        </ul>
+        <p>We do <strong>NOT</strong> sell your information, share your ID with advertisers, or share verification data publicly.</p>
+
+        <h3>3. Why We Collect ID & Proof</h3>
+        <ul>
+            <li>Confirm users are real individuals</li>
+            <li>Prevent multiple accounts</li>
+            <li>Reduce fraud in reward redemption</li>
+            <li>Validate recycling activity</li>
+            <li>Improve credibility and security of the system</li>
+        </ul>
+
+        <h3>4. Storage & Protection</h3>
+        <ul>
+            <li>Encrypted database storage</li>
+            <li>Secure HTTPS connections</li>
+            <li>Limited admin access</li>
+            <li>Regular security audits</li>
+            <li>Secure deletion of old images</li>
+        </ul>
+        <p>ID images and recycling proof are stored only as long as necessary for verification and auditing.</p>
+
+        <h3>5. Data Sharing</h3>
+        <p>We may share user information only with:</p>
+        <ul>
+            <li>Authorized Ecotrack administrators</li>
+            <li>Third-party service providers (cloud hosting, storage, analytics)</li>
+            <li>Law enforcement when required by law</li>
+        </ul>
+        <p>We do <strong>NOT</strong> sell or share data with marketing companies.</p>
+
+        <h3>6. Data Retention</h3>
+        <ul>
+            <li><strong>ID images:</strong> kept only until verification is complete</li>
+            <li><strong>Recycling proof:</strong> stored temporarily for audit and fraud prevention</li>
+            <li><strong>Account data:</strong> kept while your account is active</li>
+            <li><strong>Deleted accounts:</strong> anonymized after deletion</li>
+        </ul>
+
+        <h3>7. User Rights</h3>
+        <ul>
+            <li>Access your personal data</li>
+            <li>Request corrections</li>
+            <li>Request account or image deletion</li>
+            <li>Withdraw consent (may disable verification and reward features)</li>
+            <li>File a complaint with your local Data Protection Authority</li>
+        </ul>
+
+        <h3>8. Children’s Privacy</h3>
+        <p>Ecotrack does not knowingly collect data from children under 13. If a child has used the app, contact us for deletion.</p>
+
+        <h3>9. Updates to This Policy</h3>
+        <p>We may update this Privacy Policy from time to time. Significant changes will be announced in the App.</p>
+
+        <h3>10. Contact Us</h3>
+        <div class="contact-box">
+            <p style="margin-bottom: 5px;">If you have questions regarding your data:</p>
+            <strong><i class="fa-solid fa-envelope"></i> EcotrackSystem@gmail.com</strong>
+        </div>
+
+    </div>
+
+</body>
+</html>

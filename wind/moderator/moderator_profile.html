@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EcoTrack - Moderator Profile</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <style>
+        :root {
+            --primary-green: #02451A;
+            --accent-green: #00E676; 
+            --white: #ffffff;
+            --text-dark: #333;
+            --gray-text: #666;
+            --card-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            --bg-light: #f4f7f6;
+            --star-yellow: #FFD700;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: var(--bg-light);
+            color: var(--text-dark);
+            min-height: 100vh;
+            padding-bottom: 90px; 
+        }
+
+        /* --- Profile Header Area --- */
+        .profile-bg {
+            background-color: var(--primary-green);
+            height: 160px;
+            width: 100%;
+            border-radius: 0 0 30px 30px;
+            position: relative;
+            margin-bottom: 70px;
+        }
+
+        .header-content {
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: white;
+        }
+
+        .header-title {
+            font-size: 1.2rem;
+            font-weight: 800;
+            text-transform: uppercase;
+        }
+
+        /* Avatar & Info */
+        .profile-card {
+            position: absolute;
+            bottom: -60px;
+            left: 50%;
+            transform: translateX(-50%);
+            text-align: center;
+            width: 100%;
+        }
+
+        .avatar-container {
+            width: 110px;
+            height: 110px;
+            border-radius: 50%;
+            border: 4px solid var(--white);
+            background-color: #ddd;
+            margin: 0 auto 10px auto;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+        }
+
+        .avatar-img { width: 100%; height: 100%; object-fit: cover; }
+
+        .user-name {
+            font-size: 1.4rem;
+            font-weight: 800;
+            color: var(--text-dark);
+            margin-bottom: 2px;
+        }
+        
+        /* Loading state for Name */
+        #user-name-display:empty::before {
+            content: "Loading Name...";
+            color: var(--gray-text);
+            font-style: italic;
+            font-size: 1rem;
+        }
+
+        .user-badge {
+            font-size: 0.8rem;
+            background-color: var(--accent-green);
+            color: var(--primary-green);
+            padding: 2px 12px;
+            border-radius: 12px;
+            font-weight: 700;
+            display: inline-block;
+        }
+
+        /* --- Stats Row (Modified for 1 column) --- */
+        .stats-container {
+            display: flex;
+            justify-content: center; /* Center the single stat box */
+            background: var(--white);
+            margin: 20px;
+            padding: 20px;
+            border-radius: 20px;
+            box-shadow: var(--card-shadow);
+            max-width: 600px;
+        }
+
+        .stat-box {
+            text-align: center;
+            flex: 0 1 150px; /* Set a fixed width for the single box */
+            border-right: none !important; /* Remove border */
+        }
+        .stat-box:last-child { border: none; }
+
+        .stat-num { font-size: 1.3rem; font-weight: 800; color: var(--primary-green); }
+        /* Placeholder styling for loading stats */
+        .stat-num:empty::before {
+            content: "--";
+            color: #ccc;
+            font-weight: 800;
+        }
+        .stat-lbl { font-size: 0.75rem; color: var(--gray-text); text-transform: uppercase; font-weight: 600; }
+
+        /* --- Settings Section --- */
+        .section-container {
+            padding: 0 20px;
+            max-width: 600px;
+            margin: 0 auto 20px auto;
+        }
+
+        .section-title {
+            font-size: 1rem;
+            font-weight: 800;
+            color: var(--text-dark);
+            margin-bottom: 10px;
+            text-transform: uppercase;
+        }
+
+        .action-list {
+            background: var(--white);
+            border-radius: 20px;
+            padding: 10px 20px;
+            box-shadow: var(--card-shadow);
+        }
+
+        .action-item {
+            display: flex;
+            align-items: center;
+            padding: 18px 0;
+            border-bottom: 1px solid #f0f0f0;
+            cursor: pointer;
+            color: var(--text-dark);
+            text-decoration: none;
+            transition: color 0.2s;
+            font-weight: 600;
+        }
+
+        .action-item:last-child { border-bottom: none; }
+        .action-item:hover { color: var(--primary-green); }
+
+        .action-icon {
+            width: 35px;
+            font-size: 1.2rem;
+            color: var(--primary-green);
+        }
+
+        .logout-btn { color: #d32f2f; }
+        .logout-btn .action-icon { color: #d32f2f; }
+
+        /* --- Bottom Nav --- */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0; left: 0; width: 100%;
+            background: #fff;
+            height: 70px;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            border-top: 1px solid #eee;
+            z-index: 100;
+        }
+
+        .nav-btn {
+            background: none; border: none;
+            display: flex; flex-direction: column; align-items: center;
+            justify-content: center;
+            cursor: pointer; color: #999;
+            text-decoration: none;
+            width: 60px;
+        }
+
+        .nav-btn i { font-size: 1.4rem; margin-bottom: 4px; }
+        .nav-btn span { font-size: 0.75rem; font-weight: 500; }
+
+        .nav-btn.active { color: var(--primary-green); }
+        .nav-btn.active i { transform: translateY(-2px); }
+
+        @media (min-width: 768px) {
+            .stats-container, .section-container { max-width: 700px; margin-left: auto; margin-right: auto; }
+        }
+
+        /* --- LOGOUT MODAL STYLES (NEW) --- */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: rgba(0, 0, 0, 0.5);
+            display: none; /* Hidden by default */
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .modal-content {
+            background: var(--white);
+            padding: 25px;
+            border-radius: 15px;
+            max-width: 300px;
+            width: 90%;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+
+        .modal-content h3 {
+            margin-bottom: 10px;
+            font-size: 1.1rem;
+            color: var(--text-dark);
+            font-weight: 700;
+        }
+
+        .modal-content p {
+            margin-bottom: 20px;
+            color: var(--gray-text);
+            font-size: 0.9rem;
+        }
+
+        .modal-actions {
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .modal-btn {
+            padding: 10px 15px;
+            border-radius: 10px;
+            font-weight: 600;
+            cursor: pointer;
+            width: 48%;
+            transition: opacity 0.2s;
+        }
+        
+        .modal-btn:hover { opacity: 0.9; }
+
+        #cancel-logout {
+            background-color: #eee;
+            color: var(--gray-text);
+            border: none;
+        }
+
+        #confirm-logout {
+            background-color: #d32f2f;
+            color: var(--white);
+            border: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="profile-bg">
+        <div class="header-content">
+            <div class="header-title">My Profile</div>
+        </div>
+
+        <div class="profile-card">
+            <div class="avatar-container">
+                <i id="avatar-icon" class="fa-solid fa-user-astronaut" style="font-size: 3.5rem; color: #555;"></i>
+            </div>
+            <div class="user-name" id="user-name-display"></div>
+            <div class="user-badge">Verified Moderator</div>
+        </div>
+    </div>
+
+    <div class="section-container" style="margin-top: 0;">
+        <div class="stats-container">
+                    <div class="stat-box">
+                <div class="stat-num" id="stat-active"></div>
+                <div class="stat-lbl">Active Since</div>
+            </div>
+                    </div>
+    </div>
+
+    <div class="section-container">
+        <div class="section-title">Menu</div>
+        <div class="action-list">
+            
+            <a href="moderator_notifications.html" class="action-item">
+                <i class="fa-solid fa-bell action-icon"></i>
+                <span>Notifications</span>
+            </a>
+
+
+            <div class="action-item logout-btn" onclick="confirmLogout()">
+                <i class="fa-solid fa-arrow-right-from-bracket action-icon"></i>
+                <span>Log Out</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="bottom-nav">
+        <a href="moderator_dashboard.html" class="nav-btn">
+            <i class="fa-solid fa-house"></i>
+            <span>Home</span>
+        </a>
+        
+        <a href="moderator_tasks.html" class="nav-btn">
+            <i class="fa-solid fa-list-check"></i>
+            <span>Tasks</span>
+        </a>
+
+       
+
+        <a href="#" class="nav-btn active">
+            <i class="fa-solid fa-user"></i>
+            <span>Profile</span>
+        </a>
+    </div>
+
+    <div class="modal-overlay" id="logout-modal">
+        <div class="modal-content">
+            <i class="fa-solid fa-arrow-right-from-bracket" style="font-size: 2rem; color: #d32f2f; margin-bottom: 15px;"></i>
+            <h3>Confirm Log Out</h3>
+            <p>Are you sure you want to end your current session and log out?</p>
+            <div class="modal-actions">
+                <button class="modal-btn" id="cancel-logout">Cancel</button>
+                <button class="modal-btn" id="confirm-logout">Log Out</button>
+            </div>
+        </div>
+    </div>
+
+<script>
+    // --- SUPABASE CONFIGURATION ---
+    const supabaseUrl = 'https://mkjtmkrtpgyclavfdirv.supabase.co'; 
+    const supabaseKey = 'sb_publishable_Qp0wsD7oPFqxETL6Eiar8g_Hca-_okH'; 
+    const supabase = window.supabase.createClient(supabaseUrl, supabaseKey);
+
+    // --- DOM Elements for Modal ---
+    const logoutModal = document.getElementById('logout-modal');
+    const confirmBtn = document.getElementById('confirm-logout');
+    const cancelBtn = document.getElementById('cancel-logout');
+
+    // --- CORE FUNCTION: FETCH USER DATA ---
+    async function fetchModeratorProfile() {
+        const userNameDisplay = document.getElementById('user-name-display');
+        const statActive = document.getElementById('stat-active');
+        
+        // Clear previous content
+        userNameDisplay.innerText = ''; 
+        statActive.innerText = '';
+
+        // 1. Get the current authenticated user session
+        const { data: { user }, error: userError } = await supabase.auth.getUser();
+
+        if (userError || !user) {
+            console.error("Authentication Error or No User:", userError ? userError.message : "User not found");
+            userNameDisplay.innerText = "Please log in.";
+            window.location.href = 'login.html'; 
+            return;
+        }
+
+        const userId = user.id;
+        let nameToDisplay = 'Unknown Moderator';
+        let activeTimeDisplay = 'N/A';
+        
+        // --- 2. Fetch Full Name and Creation Date from 'public.moderators' table ---
+        const { data: moderatorData, error: modError } = await supabase
+            .from('moderators') 
+            .select('full_name, created_at')
+            .eq('user_id', userId)
+            .single();
+
+        if (!modError && moderatorData) {
+            // SUCCESS: Gamitin ang full_name
+            nameToDisplay = moderatorData.full_name;
+            
+            // ✅ Active Time Calculation (Years and Months)
+            if (moderatorData.created_at) {
+                const now = new Date();
+                const activeDate = new Date(moderatorData.created_at);
+                
+                let years = now.getFullYear() - activeDate.getFullYear();
+                let months = now.getMonth() - activeDate.getMonth();
+                
+                if (now.getDate() < activeDate.getDate()) {
+                    months--;
+                }
+                
+                if (months < 0) {
+                    years--;
+                    months += 12;
+                }
+
+                // Format the output
+                if (years > 0 && months > 0) {
+                    activeTimeDisplay = `${years}yr ${months}mo`;
+                } else if (years > 0) {
+                    activeTimeDisplay = `${years}yr`;
+                } else if (months > 0) {
+                    activeTimeDisplay = `${months}mo`;
+                } else {
+                    activeTimeDisplay = '<1mo'; // If less than a month
+                }
+            }
+        } else {
+            console.error("Moderator Data Fetch Error:", modError);
+            // FALLBACK logic for name display
+            if (user.user_metadata && user.user_metadata.display_name) {
+                nameToDisplay = user.user_metadata.display_name;
+            } else if (user.email) {
+                nameToDisplay = user.email;
+            }
+        }
+        
+        // Display the results
+        userNameDisplay.innerText = nameToDisplay;
+        statActive.innerText = activeTimeDisplay;
+        
+        console.log("Profile loaded successfully (Collections/Reliability removed).");
+    }
+
+    // --- NEW LOGOUT HANDLER (Displays Modal) ---
+    function confirmLogout() {
+        logoutModal.style.display = 'flex';
+    }
+
+    // --- CORE LOGOUT FUNCTION (Performs Sign Out) ---
+    async function performLogout() {
+        const { error } = await supabase.auth.signOut();
+        
+        // Using the exact, unusual path requested: 'wind\users\login.html'
+        const redirectPath = '/wind/users/login.html'; 
+
+        if (error) {
+            console.error("Logout Error:", error.message);
+            alert("Logout failed. Please try again.");
+            logoutModal.style.display = 'none'; // Hide modal on failure
+        } else {
+            // Success: Redirect to the login page
+            window.location.href = redirectPath; 
+        }
+    }
+
+    // --- EVENT LISTENERS FOR MODAL ---
+    cancelBtn.addEventListener('click', () => {
+        logoutModal.style.display = 'none';
+    });
+
+    confirmBtn.addEventListener('click', performLogout);
+
+    // If a user clicks outside the modal, close it
+    logoutModal.addEventListener('click', (e) => {
+        if (e.target === logoutModal) {
+            logoutModal.style.display = 'none';
+        }
+    });
+
+
+    // Initialize the page
+    document.addEventListener('DOMContentLoaded', fetchModeratorProfile);
+
+    // Make confirmLogout globally accessible from the HTML onclick
+    window.confirmLogout = confirmLogout;
+</script>
+
+</body>
+</html>

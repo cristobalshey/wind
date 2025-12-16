@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EcoTrack - My Tasks</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <style>
+        :root {
+            --primary-green: #02451A;
+            --accent-green: #00E676;
+            --light-green-bg: #C8E6C9; 
+            --bg-color: #f8f9fa;
+            --text-dark: #333;
+            --text-gray: #666;
+            --pending-orange: #ff9800;
+            --blue-otw: #2196F3;
+            --yellow-here: #FBC02D;
+            --card-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-dark);
+            padding-bottom: 90px;
+        }
+
+        /* --- HEADER --- */
+        .header {
+            padding: 20px;
+            background: #fff;
+            box-shadow: 0 1px 5px rgba(0,0,0,0.05);
+            position: sticky; top: 0; z-index: 50;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+
+        .page-title {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: var(--primary-green);
+        }
+
+        /* --- HISTORY LINK (Top Button) --- */
+        .history-link-container {
+            padding: 15px 20px;
+            display: flex;
+            justify-content: flex-end;
+        }
+
+        .btn-history {
+            background-color: white;
+            color: var(--primary-green);
+            border: 2px solid var(--primary-green);
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex; align-items: center; gap: 8px;
+            transition: all 0.2s;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            text-decoration: none; 
+        }
+
+        .btn-history:active { background-color: var(--light-green-bg); transform: scale(0.95); }
+
+        /* --- ACTIVE TASK LIST --- */
+        .list-container { padding: 0 20px; max-width: 600px; margin: 0 auto; }
+
+        .section-label {
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--text-dark);
+            margin-bottom: 15px;
+            display: flex; align-items: center; gap: 8px;
+        }
+
+        .count-badge {
+            background: var(--pending-orange);
+            color: white;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 0.7rem;
+        }
+
+        /* Card Style */
+        .active-card {
+            background: #fff;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 15px;
+            box-shadow: var(--card-shadow);
+            border-left: 5px solid #ccc; 
+            position: relative;
+            transition: border-left-color 0.3s ease, opacity 0.3s ease;
+        }
+        
+        /* Loading/Empty State */
+        .loading-text {
+            text-align: center;
+            color: var(--text-gray);
+            margin-top: 30px;
+            font-style: italic;
+        }
+        
+        .card-top {
+            display: flex; justify-content: space-between; align-items: flex-start;
+            margin-bottom: 10px;
+        }
+
+        .user-header-row {
+            display: flex; flex-direction: column;
+        }
+
+        .user-name { font-size: 1rem; font-weight: 700; color: var(--text-dark); }
+        .user-loc { font-size: 0.8rem; color: var(--text-gray); margin-top: 2px; } 
+
+        /* Right Side Header (Chat + Status) */
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .status-pill {
+            font-size: 0.7rem; font-weight: 700;
+            background: #eee; color: #666;
+            padding: 4px 10px; border-radius: 8px;
+            text-transform: uppercase;
+        }
+
+        .waste-info {
+            background: #f9f9f9;
+            padding: 10px;
+            border-radius: 8px;
+            display: flex; align-items: center; gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .info-text b { font-size: 0.9rem; color: var(--primary-green); }
+        .info-text span { font-size: 0.75rem; display: block; color: #666; }
+
+        /* Proof Button */
+        .card-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        .btn-proof {
+            background-color: #f1f1f1;
+            color: var(--text-dark);
+            border: 1px solid #ccc;
+            padding: 12px;
+            border-radius: 10px;
+            font-weight: 600;
+            font-size: 0.85rem;
+            cursor: pointer;
+            display: flex; justify-content: center; align-items: center; gap: 8px;
+            transition: all 0.3s ease;
+            width: 35%; 
+            flex-shrink: 0;
+        }
+        .btn-proof:active { transform: scale(0.98); background-color: #e0e0e0; }
+        .btn-proof.disabled { opacity: 0.5; cursor: not-allowed; }
+
+        /* DYNAMIC ACTION BUTTON */
+        .btn-dynamic {
+            width: 65%; 
+            padding: 12px;
+            border-radius: 10px;
+            font-weight: 700;
+            font-size: 0.9rem;
+            cursor: pointer;
+            display: flex; justify-content: center; align-items: center; gap: 8px;
+            transition: all 0.3s ease;
+            border: none;
+            color: white;
+            text-transform: uppercase;
+        }
+
+        /* Combined actions and dynamic button for layout */
+        .action-row {
+            display: flex;
+            gap: 10px;
+        }
+
+        /* State 1: Accept (Default) */
+        .state-accept { background-color: var(--primary-green); }
+        
+        /* State 2: OTW */
+        .state-otw { background-color: var(--blue-otw); box-shadow: 0 4px 10px rgba(33, 150, 243, 0.3); }
+        
+        /* State 3: Here */
+        .state-here { background-color: var(--yellow-here); color: #333; box-shadow: 0 4px 10px rgba(251, 192, 45, 0.3); }
+        
+        /* State 4: Start */
+        .state-start { background-color: #000; box-shadow: 0 4px 10px rgba(0,0,0,0.3); }
+
+        /* Animation for click */
+        .btn-dynamic:active { transform: scale(0.98); }
+
+        /* --- PROOF MODAL STYLES --- */
+        .modal {
+            display: none; 
+            position: fixed; 
+            z-index: 9999; 
+            left: 0; top: 0;
+            width: 100%; height: 100%;
+            overflow: auto; 
+            background-color: rgba(0,0,0,0.9); 
+            padding-top: 60px;
+        }
+
+        .modal-content {
+            margin: auto;
+            display: block;
+            width: 90%;
+            max-width: 700px;
+            animation-name: zoom;
+            animation-duration: 0.6s;
+        }
+
+        .modal-content img {
+            width: 100%;
+            height: auto;
+            display: block;
+            border-radius: 8px;
+            box-shadow: 0 0 20px rgba(0,0,0,0.5);
+        }
+
+        .close {
+            position: absolute;
+            top: 15px;
+            right: 35px;
+            color: #f1f1f1;
+            font-size: 40px;
+            font-weight: bold;
+            transition: 0.3s;
+            cursor: pointer;
+        }
+
+        .close:hover,
+        .close:focus {
+            color: #bbb;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        @keyframes zoom {
+            from {transform:scale(0)} 
+            to {transform:scale(1)}
+        }
+        /* End of Proof Modal Styles */
+
+        /* --- BOTTOM NAV --- */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0; left: 0; width: 100%;
+            background: #fff;
+            height: 70px;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            border-top: 1px solid #eee;
+            z-index: 100;
+        }
+
+        .nav-btn {
+            background: none; border: none;
+            display: flex; flex-direction: column; align-items: center;
+            justify-content: center;
+            cursor: pointer; color: #999;
+            text-decoration: none;
+            width: 60px;
+        }
+
+        .nav-btn i { font-size: 1.4rem; margin-bottom: 4px; }
+        .nav-btn span { font-size: 0.75rem; font-weight: 500; }
+
+        .nav-btn.active { color: var(--primary-green); }
+        .nav-btn.active i { transform: translateY(-2px); }
+
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <div class="page-title">My Tasks</div>
+    </div>
+
+    <div class="history-link-container">
+        <a href="moderator_history.html" class="btn-history">
+            <i class="fa-solid fa-clock-rotate-left"></i> View History
+        </a>
+    </div>
+
+    <div class="list-container">
+        
+        <div class="section-label">
+            To Do List <span class="count-badge" id="task-count">0</span>
+        </div>
+
+        <div id="tasks-list">
+            <p class="loading-text">Loading pending tasks...</p>
+        </div>
+
+    </div>
+
+    <div id="proofModal" class="modal"> 
+        <span class="close" onclick="closeModal()">&times;</span>
+        <div class="modal-content">
+            <img class="modal-content" id="proofImage">
+        </div>
+    </div>
+
+
+    <div class="bottom-nav">
+        <a href="moderator_dashboard.html" class="nav-btn">
+            <i class="fa-solid fa-house"></i>
+            <span>Home</span>
+        </a>
+        <a href="#" class="nav-btn active">
+            <i class="fa-solid fa-list-check"></i>
+            <span>Tasks</span>
+        </a>
+        <a href="moderator_profile.html" class="nav-btn">
+            <i class="fa-solid fa-user"></i>
+            <span>Profile</span>
+        </a>
+    </div>
+
+<script>
+    // --- SUPABASE CONFIGURATION ---
+    // PAALALA: Siguraduhin na tama ang URL at Key mo.
+    const supabaseUrl = 'https://mkjtmkrtpgyclavfdirv.supabase.co'; 
+    const supabaseKey = 'sb_publishable_Qp0wsD7oPFqxETL6Eiar8g_Hca-_okH'; 
+    const supabase = window.supabase.createClient(supabaseUrl, supabaseKey);
+
+    // --- BASE URL para sa Storage Bucket ---
+    const SUPABASE_STORAGE_BASE_URL = `${supabaseUrl}/storage/v1/object/public/mission_proofs/`;
+
+    // Track the current state of tasks (0:pending, 1:accepted, 2:on the way, 3:arrived)
+    let taskStates = {}; 
+    
+    // Map status number to the values used in the HTML and DB
+    const statusMap = {
+        1: { db: 'accepted', pill: 'ACCEPTED', btn: "I'M OTW", icon: 'fa-motorcycle', card: 'var(--primary-green)', class: 'state-otw', bg: 'var(--light-green-bg)', color: 'var(--primary-green)' },
+        2: { db: 'on the way', pill: 'ON THE WAY', btn: "I'M HERE", icon: 'fa-location-dot', card: 'var(--blue-otw)', class: 'state-here', bg: '#E3F2FD', color: 'var(--blue-otw)' },
+        3: { db: 'arrived', pill: 'READY', btn: 'START COLLECTION', icon: 'fa-camera', card: '#000', class: 'state-start', bg: '#E8F5E9', color: 'var(--primary-green)' },
+        4: { db: 'collected', pill: 'COLLECTED', btn: 'TASK COMPLETE', icon: 'fa-check-double', card: 'var(--accent-green)', class: 'state-complete', bg: '#DCEDC8', color: 'var(--primary-green)' } 
+    };
+
+    /**
+     * Applies the correct UI styling and content based on the current state number (0 to 3).
+     */
+    function applyStateStyles(id, state) {
+        const btn = document.getElementById('btn-' + id);
+        const pill = document.getElementById('pill-' + id);
+        const card = document.getElementById('card-' + id);
+        
+        if (!btn || !pill || !card) return; 
+
+        // State 0: PENDING (Default style for tasks fetched by RPC)
+        if (state === 0) {
+            pill.innerText = 'PENDING';
+            pill.style.background = 'var(--pending-orange)'; 
+            pill.style.color = 'white';
+            card.style.borderLeftColor = 'var(--pending-orange)'; 
+            btn.className = `btn-dynamic state-accept`; 
+            btn.innerHTML = `ACCEPT TASK <i class="fa-solid fa-check"></i>`;
+            return;
+        }
+
+        // State 4 (Collected) is handled by fetchAndRenderTasks filter. 
+        if (state === 4) {
+            card.style.opacity = '0';
+            setTimeout(() => {
+                card.remove();
+                updateTaskCount();
+            }, 300); 
+            return; 
+        }
+
+        if (state < 1 || state > 3 || !statusMap[state]) return;
+
+        const newStateData = statusMap[state];
+
+        // Apply button styles
+        btn.className = `btn-dynamic ${newStateData.class}`; 
+        btn.innerHTML = `${newStateData.btn} <i class='fa-solid ${newStateData.icon}'></i>`;
+        
+        // Apply status pill styles
+        pill.innerText = newStateData.pill;
+        pill.style.background = newStateData.bg; 
+        pill.style.color = newStateData.color;
+        card.style.borderLeftColor = newStateData.card;
+    }
+
+    /**
+     * Updates the task count badge based on the number of cards currently in the list.
+     */
+    function updateTaskCount() {
+        const tasks = document.querySelectorAll('.active-card');
+        document.getElementById('task-count').innerText = tasks.length;
+        
+        const tasksListElement = document.getElementById('tasks-list');
+        if (tasks.length === 0) {
+            tasksListElement.innerHTML = `
+                <div style="text-align: center; margin-top: 50px;">
+                    <i class="fa-solid fa-face-smile" style="font-size: 2rem; color: var(--primary-green);"></i>
+                    <p class="loading-text" style="font-size: 1rem; margin-top: 10px; font-style: normal;">
+                        Great job! You currently have no active tasks.
+                    </p>
+                </div>
+            `;
+        }
+    }
+
+
+    /**
+     * Fetches tasks from the RPC and renders them to the list, filtering out 'collected' tasks.
+     */
+    async function fetchAndRenderTasks() {
+        const { data: tasks, error } = await supabase
+            .rpc('get_pending_tasks'); 
+
+        const tasksListElement = document.getElementById('tasks-list');
+        tasksListElement.innerHTML = ''; 
+
+        if (error || !tasks) {
+            console.error("Error fetching tasks:", error); 
+            tasksListElement.innerHTML = `<p class="loading-text" style="color:red; font-weight:700;">Error loading tasks. Check RPC function or RLS permissions.</p>`;
+            document.getElementById('task-count').innerText = 0;
+            return;
+        }
+        
+        // console.log("Raw Tasks Data:", tasks); 
+
+        const filteredTasks = tasks.filter(task => task.status !== 'collected');
+
+        if (filteredTasks.length === 0) {
+            updateTaskCount(); 
+            return;
+        }
+        
+        document.getElementById('task-count').innerText = filteredTasks.length;
+        
+        let tasksHtml = filteredTasks.map(task => {
+            const userId = task.user_id || null; 
+            const userName = task.user_name || 'N/A'; 
+            
+            // --- Proof URL Logic (Optimized for safety) ---
+            const rawProofUrl = task.proof_url || 'null'; 
+            const hasProof = rawProofUrl !== 'null'; 
+            
+            // Tiyakin na ang URL string ay na-escape nang tama bago ipasok sa onclick
+            const safeProofUrl = rawProofUrl.replace(/'/g, "\\'"); 
+            const proofButtonOnClick = `viewProof('${safeProofUrl}')`; 
+            // -----------------------------------------------
+            
+            const userLoc = task.user_location || 'Unknown Location (No Verified Address)'; 
+            
+            // --- Determine the correct initial client state (0 to 3) ---
+            let currentState = 0;
+            if (task.status === 'accepted') currentState = 1;
+            else if (task.status === 'on the way') currentState = 2;
+            else if (task.status === 'arrived') currentState = 3;
+
+            taskStates[task.activity_id] = currentState; 
+            
+            // Determine display status/color for initial load
+            let statusPillText = 'PENDING';
+            let statusPillBg = 'var(--pending-orange)';
+            let statusPillColor = 'white';
+            let cardBorderColor = 'var(--pending-orange)';
+            let btnClass = `state-accept`;
+            let btnContent = `ACCEPT TASK <i class="fa-solid fa-check"></i>`;
+
+            if (currentState > 0) {
+                const stateData = statusMap[currentState];
+                statusPillText = stateData.pill;
+                statusPillBg = stateData.bg;
+                statusPillColor = stateData.color;
+                cardBorderColor = stateData.card;
+                btnClass = stateData.class;
+                btnContent = `${stateData.btn} <i class='fa-solid ${stateData.icon}'></i>`;
+            }
+            
+            // --- LOGIC FOR WEIGHT DISPLAY ---
+            let displayWeight = 'N/A';
+            if (task.activity_type === 'Mission' && (task.target_weight !== null && task.target_weight !== undefined && task.target_weight !== 0)) {
+                displayWeight = task.target_weight + 'kg (Est.)'; 
+            } else if ((task.weight !== null && task.weight !== undefined && task.weight !== 0)) {
+                displayWeight = task.weight + 'kg';
+            } else if (task.activity_type === 'Catch') {
+                displayWeight = 'N/A'; 
+            }
+            
+            // Waste Icon mapping
+            let wasteIcon = 'fa-recycle';
+            if (task.waste_type && task.waste_type.toLowerCase().includes('plastic')) wasteIcon = 'fa-bottle-water';
+            else if (task.waste_type && (task.waste_type.toLowerCase().includes('paper') || task.waste_type.toLowerCase().includes('dyaryo'))) wasteIcon = 'fa-scroll';
+            
+            // Display logic for Mission/Manual Activity
+            const mainTitle = task.mission_title || task.waste_type || 'Activity'; 
+            const missionDetail = task.activity_type ? task.activity_type + ' - ' + mainTitle : mainTitle;
+
+            return `
+                <div class="active-card" id="card-${task.activity_id}" style="border-left-color: ${cardBorderColor}">
+                    <div class="card-top">
+                        <div class="user-header-row">
+                            <div class="user-name">${userName}</div>
+                            <span class="user-loc">${userLoc}</span> 
+                        </div>
+                        
+                        <div class="header-right">
+                            <span class="status-pill" id="pill-${task.activity_id}" style="background:${statusPillBg}; color:${statusPillColor};">${statusPillText}</span>
+                        </div>
+                    </div>
+
+                    <div class="waste-info">
+                        <i class="fa-solid ${wasteIcon}" style="font-size:1.5rem; color:var(--primary-green)"></i>
+                        <div class="info-text">
+                            <b>${displayWeight} ${task.waste_type || 'Waste'}</b> 
+                            <span>${missionDetail}</span>
+                        </div>
+                    </div>
+                    
+                    <div class="action-row">
+                        <button class="btn-proof ${hasProof ? '' : 'disabled'}" id="btn-proof-${task.activity_id}" onclick="${proofButtonOnClick}" ${!hasProof ? 'disabled' : ''}>
+                            <i class="fa-solid fa-image"></i> View Proof
+                        </button>
+                        
+                        <button class="btn-dynamic ${btnClass}" id="btn-${task.activity_id}" onclick="cycleStatus(${task.activity_id})">
+                            ${btnContent}
+                        </button>
+                    </div>
+                </div>
+            `;
+        }).join('');
+
+        tasksListElement.innerHTML = tasksHtml;
+    }
+
+
+    /**
+     * Cycles the task status in the UI and updates the database.
+     */
+    async function cycleStatus(id) {
+        const btn = document.getElementById('btn-' + id);
+        
+        if (taskStates[id] === undefined) { 
+            taskStates[id] = 0; 
+        }
+        
+        let currentState = taskStates[id];
+        
+        // State 3: Arrived -> Start Collection (Redirect)
+        if (currentState === 3) {
+            btn.disabled = true; 
+            btn.style.opacity = '0.7';
+            btn.innerHTML = `<i class="fa-solid fa-plane-departure fa-beat"></i> PROCEEDING...`;
+
+            // Note: Redirects to the process page for actual collection
+            window.location.href = 'process_collection.html?activity_id=' + id;
+            
+            return;
+        }
+        
+        // Increment state for the next step (0 -> 1, 1 -> 2, 2 -> 3)
+        const nextState = currentState + 1;
+        
+        if (nextState > 3) {
+            console.log(`Activity ${id} is already in the final stage (Arrived). Not cycling status further.`);
+            return; 
+        }
+
+        const newStateData = statusMap[nextState];
+        
+        // --- 1. Database Update (Write) ---
+        btn.disabled = true; 
+        btn.style.opacity = '0.7';
+        btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> UPDATING`;
+
+        const updatePayload = { status: newStateData.db };
+        if (currentState === 0) { 
+            const { data: { session } } = await supabase.auth.getSession();
+            if (session) {
+                updatePayload.moderator_id = session.user.id;
+            }
+        }
+        
+        const { error } = await supabase
+            .from('activity_logs')
+            .update(updatePayload) 
+            .eq('id', id);
+
+        if (error) {
+            console.error("Error updating status:", error);
+            alert(`Failed to update status in the database: ${error.message}.`);
+            
+            // Revert UI change
+            applyStateStyles(id, currentState); 
+            btn.disabled = false;
+            btn.style.opacity = '1';
+            return;
+        }
+
+        // --- 2. UI Update (Success) ---
+        taskStates[id] = nextState;
+        applyStateStyles(id, nextState); 
+        
+        btn.disabled = false; 
+        btn.style.opacity = '1';
+    }
+
+    /**
+     * Opens the modal and displays the proof image.
+     * @param {string} url - The proof image URL (raw value from DB, or 'null').
+     */
+    function viewProof(url) {
+        // --- Check for 'null' string or actual null ---
+        if (!url || url === 'null' || url.trim() === '') { 
+            alert('No proof image uploaded by the user.');
+            return;
+        }
+        
+        let finalUrl = url;
+        
+        // --- URL Construction Logic: Check if it's already a full URL ---
+        if (!url.includes('://')) {
+            finalUrl = SUPABASE_STORAGE_BASE_URL + url; 
+        }
+
+        console.log("Proof URL (Final):", finalUrl);
+        
+        const modal = document.getElementById('proofModal');
+        const modalImg = document.getElementById('proofImage');
+        
+        if (modal) {
+            modal.style.display = "block";
+            modalImg.src = finalUrl;
+        } else {
+            console.error("Modal element 'proofModal' not found.");
+        }
+    }
+
+    /**
+     * Closes the modal.
+     */
+    function closeModal() {
+        const modal = document.getElementById('proofModal');
+        if (modal) {
+            modal.style.display = "none";
+            document.getElementById('proofImage').src = '';
+        }
+    }
+    
+    // Expose functions globally
+    window.cycleStatus = cycleStatus;
+    // window.openChat has been removed
+    window.viewProof = viewProof;
+    window.closeModal = closeModal; 
+    
+    // --- INITIALIZATION AND MODAL EVENT LISTENERS ---
+    document.addEventListener('DOMContentLoaded', () => {
+        const proofModal = document.getElementById('proofModal');
+        const closeModalButton = document.querySelector('.close');
+
+        // Check for active session first (important for RLS)
+        supabase.auth.getSession().then(({ data: { session } }) => {
+            if (session) {
+                fetchAndRenderTasks();
+            } else {
+                alert('Session expired or not logged in. Please log in again.');
+                window.location.href = '../login.html'; 
+            }
+        });
+        
+        // 1. Close modal kapag nag-click sa black background
+        if (proofModal) {
+            proofModal.addEventListener('click', function(event) {
+                if (event.target === proofModal) {
+                    closeModal();
+                }
+            });
+        }
+        
+        // 2. Close modal kapag nag-click sa 'x'
+        // closeModalButton onclick is now in the HTML for the X
+        
+    });
+</script>
+</body>
+</html>

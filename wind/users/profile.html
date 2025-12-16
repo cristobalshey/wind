@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EcoTrack - Profile</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script> 
+
+    <style>
+        :root {
+            --primary-green: #02451A;
+            --accent-green: #00E676; 
+            --light-green-bg: #C8E6C9; 
+            --white: #ffffff;
+            --text-dark: #333;
+            --text-grey: #666;
+            --accent-yellow: #FFD700;
+            --card-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            --danger-red: #d32f2f;
+            --light-red-bg: #ffebee;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Baloo Da 2', cursive;
+            background-color: #f4f7f6;
+            color: var(--text-dark);
+            min-height: 100vh;
+            padding-bottom: 90px;
+        }
+
+        .top-header {
+            position: sticky;
+            top: 0;
+            background-color: var(--white);
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            z-index: 100;
+        }
+
+        .logo-text {
+            color: var(--primary-green);
+            font-size: 1.5rem;
+            font-weight: 800;
+            text-transform: uppercase;
+        }
+
+        .main-container {
+            padding: 20px;
+            width: 100%;
+            max-width: 600px;
+            margin: 0 auto;
+            transition: max-width 0.3s ease;
+        }
+
+        .profile-header {
+            background-color: var(--white);
+            border-radius: 20px;
+            padding: 30px 20px;
+            text-align: center;
+            box-shadow: var(--card-shadow);
+            margin-bottom: 25px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            transition: padding 0.3s;
+        }
+
+        .profile-avatar {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            background-color: var(--light-green-bg);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 3rem;
+            color: var(--primary-green);
+            margin-bottom: 15px;
+            border: 4px solid var(--white);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            transition: width 0.3s, height 0.3s, font-size 0.3s;
+        }
+
+        .profile-name {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: var(--text-dark);
+            line-height: 1.2;
+            transition: font-size 0.3s;
+        }
+
+        .profile-email {
+            font-size: 0.9rem;
+            color: var(--text-grey);
+            margin-bottom: 8px;
+            transition: font-size 0.3s;
+        }
+
+        .profile-level {
+            font-size: 0.9rem;
+            color: var(--primary-green);
+            font-weight: 700;
+            background-color: #E8F5E9;
+            padding: 4px 12px;
+            border-radius: 15px;
+            display: inline-block;
+            transition: font-size 0.3s;
+        }
+
+        .cards-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 15px;
+        }
+
+        .menu-card {
+            background-color: var(--white);
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: var(--card-shadow);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
+            text-decoration: none;
+            color: var(--text-dark);
+            border: 2px solid transparent;
+            height: 100%;
+        }
+
+        .menu-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 15px rgba(0,0,0,0.08);
+            border-color: var(--primary-green);
+        }
+
+        .card-left {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            flex-direction: row;
+            transition: flex-direction 0.3s, gap 0.3s;
+        }
+
+        .card-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 12px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 1.5rem;
+            transition: width 0.3s, height 0.3s, font-size 0.3s;
+        }
+
+        .card-info h3 {
+            font-size: 1.1rem;
+            font-weight: 700;
+            margin-bottom: 2px;
+            transition: font-size 0.3s;
+        }
+
+        .card-info p {
+            font-size: 0.8rem;
+            color: var(--text-grey);
+            transition: font-size 0.3s;
+        }
+
+        .card-arrow {
+            color: #ccc;
+            font-size: 1.2rem;
+        }
+
+        .verification-card .card-icon { background-color: #E3F2FD; color: #2196F3; }
+        .security-card .card-icon { background-color: #FFF3E0; color: #FF9800; } 
+        .ecochat-card .card-icon { background-color: #E8F5E9; color: var(--primary-green); }
+        
+        .logout-card .card-icon {
+            background-color: var(--light-red-bg);
+            color: var(--danger-red);
+        }
+        
+        .logout-card:hover {
+            border-color: var(--danger-red);
+        }
+        
+        .logout-card h3 {
+            color: var(--danger-red);
+        }
+
+        .bottom-nav-container {
+            position: fixed;
+            bottom: 20px;
+            left: 0;
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            z-index: 999;
+            pointer-events: none;
+        }
+
+        .bottom-nav {
+            pointer-events: auto;
+            background-color: var(--primary-green);
+            width: 90%;
+            max-width: 400px;
+            height: 65px;
+            border-radius: 35px;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.2);
+            padding: 0 10px;
+            transition: max-width 0.3s ease, height 0.3s ease;
+        }
+
+        .nav-item {
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 1.4rem;
+            text-decoration: none;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            transition: all 0.2s ease;
+        }
+
+        .nav-item:hover { color: white; }
+
+        .nav-item.active {
+            color: var(--primary-green);
+            background-color: white;
+            transform: translateY(-5px);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+        }
+
+        /* Responsive Styles */
+        @media (min-width: 768px) {
+            .main-container { max-width: 900px; padding: 40px; }
+            .profile-header { flex-direction: row; text-align: left; padding: 40px; justify-content: center; gap: 30px; }
+            .profile-avatar { margin-bottom: 0; width: 140px; height: 140px; font-size: 4rem; }
+            .profile-details { display: flex; flex-direction: column; justify-content: center; }
+            .profile-name { font-size: 2rem; margin-bottom: 5px; }
+            .profile-email { font-size: 1.1rem; }
+            .profile-level { font-size: 1.1rem; padding: 6px 18px; }
+            .cards-grid { grid-template-columns: repeat(2, 1fr); gap: 25px; }
+            .menu-card { flex-direction: column; text-align: center; padding: 30px 20px; justify-content: center; }
+            .card-left { flex-direction: column; gap: 15px; }
+            .card-icon { width: 70px; height: 70px; font-size: 2rem; }
+            .card-info h3 { font-size: 1.3rem; margin-bottom: 5px; }
+            .card-info p { font-size: 1rem; }
+            .card-arrow { display: none; }
+            .bottom-nav { max-width: 500px; height: 75px; }
+            .nav-item i { font-size: 1.6rem; }
+        }
+        
+        @media (min-width: 1024px) {
+             .cards-grid { grid-template-columns: repeat(4, 1fr); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="top-header">
+        <div class="logo-text">ECOTRACK</div>
+    </div>
+
+    <div class="main-container">
+
+        <div class="profile-header">
+            <div class="profile-avatar">
+                <i class="fa-solid fa-user"></i>
+            </div>
+            <div class="profile-details">
+                <div class="profile-name" id="userName">Loading...</div>
+                <div class="profile-email" id="userEmail">Checking session...</div>
+                <div class="profile-level">
+                    <span id="userLevelName">Eco Warrior</span> • Level <span id="userLevel">0</span>
+                    <span style="margin-left: 10px; color: var(--primary-green); font-weight: 800;">
+                        <i class="fa-solid fa-medal"></i> <span id="userPoints">0</span>
+                    </span>
+                </div>
+            </div>
+        </div>
+
+        <div class="cards-grid">
+            
+            <a href="v1.html" class="menu-card verification-card" id="verificationLink">
+                <div class="card-left">
+                    <div class="card-icon">
+                        <i class="fa-solid fa-id-card"></i>
+                    </div>
+                    <div class="card-info">
+                        <h3>Verification</h3>
+                        <p>Status: <span id="verificationStatus" style="color: #777; font-weight: 700;">Loading...</span></p>
+                    </div>
+                </div>
+                <i class="fa-solid fa-chevron-right card-arrow"></i>
+            </a>
+
+            <a href="security.html" class="menu-card security-card" >
+                <div class="card-left">
+                    <div class="card-icon">
+                        <i class="fa-solid fa-shield-halved"></i>
+                    </div>
+                    <div class="card-info">
+                        <h3>Security</h3>
+                        <p>Password & 2FA</p>
+                    </div>
+                </div>
+                <i class="fa-solid fa-chevron-right card-arrow"></i>
+            </a>
+
+            <a href="ecochat.html" class="menu-card ecochat-card">
+                <div class="card-left">
+                    <div class="card-icon">
+                        <i class="fa-solid fa-comments"></i>
+                    </div>
+                    <div class="card-info">
+                        <h3>EcoChat</h3>
+                        <p>Community Support</p>
+                    </div>
+                </div>
+                <i class="fa-solid fa-chevron-right card-arrow"></i>
+            </a>
+
+            <a href="#" class="menu-card logout-card" onclick="handleLogout()">
+                <div class="card-left">
+                    <div class="card-icon">
+                        <i class="fa-solid fa-right-from-bracket"></i>
+                    </div>
+                    <div class="card-info">
+                        <h3>Logout</h3>
+                        <p>Sign out of account</p>
+                    </div>
+                </div>
+                <i class="fa-solid fa-chevron-right card-arrow"></i>
+            </a>
+
+        </div>
+
+    </div>
+
+    <div class="bottom-nav-container">
+        <nav class="bottom-nav">
+            <a href="feed.html" class="nav-item">
+                <i class="fa-solid fa-list-ul"></i>
+            </a>
+            <a href="home_game.html" class="nav-item">
+                <i class="fa-solid fa-gamepad"></i>
+            </a>
+            <a href="stat.html" class="nav-item">
+                <i class="fa-solid fa-chart-simple"></i>
+            </a>
+            <a href="profile.html" class="nav-item active">
+                <i class="fa-regular fa-user"></i>
+            </a>
+        </nav>
+    </div>
+
+    <script>
+        const supabaseUrl = 'https://mkjtmkrtpgyclavfdirv.supabase.co';
+        const supabaseKey = 'sb_publishable_Qp0wsD7oPFqxETL6Eiar8g_Hca-_okH';
+        const supabase = window.supabase.createClient(supabaseUrl, supabaseKey);
+
+        async function fetchUserProfile() {
+            // 1. Get Session
+            const { data: { session } } = await supabase.auth.getSession();
+
+            if (!session) {
+                window.location.href = "login.html";
+                return;
+            }
+
+            const user = session.user;
+
+            // 2. Set Profile Info (Name & Email)
+            const fullName = user.user_metadata.full_name || 'Eco Warrior';
+            document.getElementById('userName').innerText = fullName;
+            document.getElementById('userEmail').innerText = user.email;
+
+            // 3. FETCH LEVEL AND POINTS from leaderboard_ranking
+            const { data: leaderboard, error: lbError } = await supabase
+                .from('leaderboard_ranking')
+                .select('user_level, total_points')
+                .eq('user_id', user.id)
+                .single();
+
+            if (lbError && lbError.code !== 'PGRST116') { // PGRST116 is 'Did not find row'
+                console.error("Error fetching leaderboard data:", lbError);
+                // We proceed even on error, default values will be 0
+            }
+
+            if (leaderboard) {
+                const level = leaderboard.user_level || 0;
+                const points = leaderboard.total_points || 0;
+                
+                document.getElementById('userLevel').innerText = level;
+                document.getElementById('userPoints').innerText = points.toLocaleString();
+                document.getElementById('userLevelName').innerText = getLevelName(level);
+            } else {
+                 // Set default values if no leaderboard entry is found
+                document.getElementById('userLevel').innerText = 0;
+                document.getElementById('userPoints').innerText = 0;
+                document.getElementById('userLevelName').innerText = getLevelName(0);
+            }
+
+
+            // 4. FETCH VERIFICATION STATUS
+            await checkVerificationStatus(user.id);
+        }
+        
+        // Helper function to assign a title based on level
+        function getLevelName(level) {
+            if (level >= 10) return 'Eco Champion';
+            if (level >= 5) return 'Green Protector';
+            if (level >= 1) return 'Eco Starter';
+            return 'Newbie';
+        }
+
+        async function checkVerificationStatus(userId) {
+            const statusElement = document.getElementById('verificationStatus');
+            const cardLink = document.getElementById('verificationLink');
+
+            // Query the 'verification_requests' table for this user
+            const { data, error } = await supabase
+                .from('verification_requests')
+                .select('status')
+                .eq('user_id', userId)
+                .order('created_at', { ascending: false }) // Get the latest request
+                .limit(1)
+                .single();
+
+            if (!data || error) {
+                // No record found
+                statusElement.innerText = "Not Submitted";
+                statusElement.style.color = "#777"; // Grey
+            } else {
+                // Record found - Check status
+                if (data.status === 'verified') {
+                    statusElement.innerText = "Verified";
+                    statusElement.style.color = "#00E676"; // Green
+                    // Optional: Make card unclickable if verified
+                    // cardLink.href = "#"; 
+                } else if (data.status === 'pending') {
+                    statusElement.innerText = "Pending";
+                    statusElement.style.color = "#FF9800"; // Orange
+                } else if (data.status === 'rejected') {
+                    statusElement.innerText = "Rejected";
+                    statusElement.style.color = "#d32f2f"; // Red
+                } else if (data.status === 'banned') {
+                    statusElement.innerText = "Banned";
+                    statusElement.style.color = "#000000"; // Black
+                }
+            }
+        }
+
+        // Run on load
+        fetchUserProfile();
+
+        async function handleLogout() {
+            // Uses SweetAlert2 for a better UI confirmation
+            const result = await Swal.fire({
+                title: 'Confirm Logout',
+                text: "Are you sure you want to sign out of your account?",
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#02451A', // Primary Green
+                cancelButtonColor: '#d32f2f',  // Danger Red
+                confirmButtonText: 'Yes, Log Out',
+                customClass: {
+                    container: 'baloo-font', // You might need to define this class if Baloo Da 2 is not applied automatically
+                    popup: 'baloo-font',
+                }
+            });
+
+            if (result.isConfirmed) {
+                const { error } = await supabase.auth.signOut();
+                if (error) {
+                    Swal.fire('Error', 'Error logging out: ' + error.message, 'error');
+                } else {
+                    window.location.href = "login.html";
+                }
+            }
+        }
+    </script>
+
+</body>
+</html>

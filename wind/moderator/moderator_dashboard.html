@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EcoTrack - Moderator Dashboard</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        :root {
+            --primary-green: #02451A;
+            --accent-green: #00E676; 
+            --light-green-bg: #C8E6C9; 
+            --white: #ffffff;
+            --text-dark: #333;
+            --gray-text: #666;
+            --card-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            --pending-red: #e53935;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Baloo Da 2', cursive;
+            background-color: #f8f9fa;
+            color: var(--text-dark);
+            min-height: 100vh;
+            padding-bottom: 90px; 
+        }
+
+        /* --- 1. HEADER --- */
+        .top-header {
+            position: sticky; top: 0;
+            background-color: var(--white);
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            z-index: 100;
+        }
+
+        .logo-text {
+            color: var(--primary-green);
+            font-size: 1.2rem;
+            font-weight: 800;
+            text-transform: uppercase;
+        }
+
+        .status-toggle {
+            display: flex; align-items: center;
+            background: #eee; padding: 5px 10px;
+            border-radius: 20px; cursor: pointer;
+        }
+        .status-dot {
+            height: 10px; width: 10px;
+            background-color: var(--accent-green);
+            border-radius: 50%; margin-right: 8px;
+            box-shadow: 0 0 5px var(--accent-green);
+        }
+        .status-text { font-size: 0.8rem; font-weight: 700; color: var(--primary-green); }
+
+        /* --- 2. STATS & CHART --- */
+        .stats-grid {
+            display: grid; grid-template-columns: 1fr 1fr 1fr;
+            gap: 10px; padding: 20px;
+            max-width: 800px; margin: 0 auto;
+        }
+
+        .stat-card {
+            background: var(--white); padding: 15px 10px;
+            border-radius: 15px; box-shadow: var(--card-shadow);
+            display: flex; flex-direction: column;
+            align-items: center; text-align: center;
+        }
+
+        .stat-value { font-size: 1.3rem; font-weight: 800; color: var(--primary-green); }
+        .stat-label { font-size: 0.7rem; color: var(--gray-text); font-weight: 600; text-transform: uppercase; margin-top: 5px; }
+
+        .chart-section {
+            padding: 0 20px 20px 20px; max-width: 800px; margin: 0 auto;
+        }
+
+        .chart-card {
+            background: var(--white); border-radius: 15px;
+            padding: 15px; box-shadow: var(--card-shadow);
+            height: 220px; position: relative;
+        }
+
+        .chart-title {
+            font-size: 0.9rem; font-weight: 800;
+            color: var(--text-dark); margin-bottom: 10px;
+            text-transform: uppercase;
+        }
+
+        /* --- 3. LIST SECTION (Pending Requests) --- */
+        .request-container {
+            padding: 0 20px; max-width: 800px; margin: 0 auto;
+        }
+
+        .section-title {
+            font-size: 1rem; font-weight: 800;
+            color: var(--text-dark); margin-bottom: 15px;
+            text-transform: uppercase;
+            padding-left: 5px; border-left: 4px solid var(--accent-green);
+        }
+
+        /* Task Card Style */
+        .task-card {
+            background: var(--white);
+            border-radius: 15px;
+            padding: 15px;
+            margin-bottom: 15px;
+            box-shadow: var(--card-shadow);
+            position: relative;
+            border: 1px solid #f0f0f0;
+        }
+
+        .card-header {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .user-name { font-size: 1rem; font-weight: 800; color: var(--text-dark); }
+        
+        .distance-badge {
+            background: #eee; padding: 2px 8px;
+            border-radius: 8px; font-size: 0.7rem;
+            font-weight: 700; color: #555;
+        }
+
+        .card-details {
+            font-size: 0.85rem; color: var(--gray-text);
+            margin-bottom: 5px; line-height: 1.4;
+            width: 70%; /* Space for button */
+        }
+        
+        .card-details b { color: var(--primary-green); font-weight: 700; }
+        .sub-text { font-size: 0.75rem; color: #999; display: block; margin-top: 4px; }
+
+        /* Accept Button (Right Aligned) */
+        .btn-accept {
+            position: absolute;
+            right: 15px; top: 50%;
+            transform: translateY(-50%);
+            background-color: var(--primary-green);
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 10px;
+            font-family: 'Baloo Da 2';
+            font-weight: 700;
+            font-size: 0.8rem;
+            cursor: pointer;
+            box-shadow: 0 3px 8px rgba(2, 69, 26, 0.2);
+            transition: all 0.2s;
+            display: flex; align-items: center; gap: 5px;
+        }
+        .btn-accept:active { transform: translateY(-50%) scale(0.95); }
+
+        /* --- 4. BOTTOM NAVIGATION --- */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0; left: 0; width: 100%;
+            background: #fff;
+            height: 70px;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            border-top: 1px solid #eee;
+            z-index: 100;
+            box-shadow: 0 -2px 10px rgba(0,0,0,0.05);
+        }
+
+        .nav-btn {
+            background: none; border: none;
+            display: flex; flex-direction: column; align-items: center;
+            justify-content: center;
+            cursor: pointer; color: #999;
+            text-decoration: none;
+            width: 60px;
+        }
+
+        .nav-btn i { font-size: 1.3rem; margin-bottom: 2px; }
+        .nav-btn span { font-size: 0.7rem; font-weight: 600; font-family: 'Baloo Da 2'; }
+
+        .nav-btn.active { color: var(--primary-green); }
+        .nav-btn.active i { transform: translateY(-2px); }
+        
+        /* Loading/Empty State Styling */
+        .loading-text {
+            text-align: center;
+            color: #999;
+            font-style: italic;
+            padding: 20px;
+            font-size: 0.9rem;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="top-header">
+        <div class="logo-text">MODERATOR</div>
+        <div class="status-toggle" onclick="toggleStatus(this)">
+            <div class="status-dot"></div>
+            <span class="status-text">ONLINE</span>
+        </div>
+    </div>
+
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-value">---</div> 
+            <div class="stat-label">Pickups</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value">---</div>
+            <div class="stat-label">Collected</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value" style="color:var(--pending-red)">---</div>
+            <div class="stat-label">Pending</div>
+        </div>
+    </div>
+
+    <div class="chart-section">
+        <div class="chart-card">
+            <div class="chart-title">Weekly Activity</div>
+            <div style="height: 160px; width: 100%;">
+                <canvas id="collectionChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="request-container">
+        <div class="section-title">Nearby Requests</div>
+        <p class="loading-text">
+            <i class="fa-solid fa-spinner fa-spin"></i> Loading pending requests...
+        </p>
+    </div>
+
+    <div class="bottom-nav">
+        <a href="moderator_dashboard.html" class="nav-btn active">
+            <i class="fa-solid fa-house"></i>
+            <span>Home</span>
+        </a>
+        
+        <a href="moderator_tasks.html" class="nav-btn">
+            <i class="fa-solid fa-list-check"></i>
+            <span>Tasks</span>
+        </a>
+
+       
+        <a href="moderator_profile.html" class="nav-btn">
+            <i class="fa-solid fa-user"></i>
+            <span>Profile</span>
+        </a>
+    </div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+    // --- SUPABASE CONFIGURATION ---
+    // !!! Gamitin ang actual credentials mo !!!
+    const supabaseUrl = 'https://mkjtmkrtpgyclavfdirv.supabase.co'; 
+    const supabaseKey = 'sb_publishable_Qp0wsD7oPFqxETL6Eiar8g_Hca-_okH'; 
+    const supabase = window.supabase.createClient(supabaseUrl, supabaseKey);
+    // -----------------------------
+
+    // --- 1. Fetch and Update Stats Grid ---
+    async function fetchAndUpdateStats() {
+        const { data, error } = await supabase.rpc('get_moderator_stats');
+
+        if (error) {
+            console.error("Error fetching stats:", error);
+            document.querySelector('.stats-grid').innerHTML = '<p style="color:red; text-align:center;">Error loading stats.</p>';
+            return;
+        }
+        
+        const stats = data[0]; 
+        
+        document.querySelector('.stats-grid .stat-card:nth-child(1) .stat-value').textContent = stats.total_pickups || 0;
+        
+        // Displaying Collected Material
+        document.querySelector('.stats-grid .stat-card:nth-child(2) .stat-value').textContent = `${(stats.total_collected_material || 0).toFixed(1)}kg`; 
+        
+        // Displaying the UPDATED Pending Count (Mission/Manual/Collection)
+        document.querySelector('.stats-grid .stat-card:nth-child(3) .stat-value').textContent = stats.total_pending || 0;
+    }
+
+    // --- 2. Fetch and Update Weekly Chart (Assuming this function exists in your database) ---
+    let collectionChart; 
+
+    async function fetchAndUpdateChart() {
+        // Assuming you have this RPC function to get weekly data
+        const { data: weeklyData, error } = await supabase.rpc('get_moderator_weekly_activity');
+
+        if (error) {
+            console.warn("Could not fetch weekly activity, using default data.", error);
+            if (collectionChart) collectionChart.update();
+            return;
+        }
+        
+        const labels = weeklyData.map(d => d.activity_day);
+        const data = weeklyData.map(d => parseInt(d.pickups_count));
+
+        if (collectionChart) {
+            collectionChart.data.labels = labels;
+            collectionChart.data.datasets[0].data = data;
+            collectionChart.update();
+        } 
+    }
+
+    // --- 3. Fetch and Render Pending Requests (Assuming this RPC function exists) ---
+    async function fetchAndRenderRequests() {
+        const container = document.querySelector('.request-container');
+        
+        container.innerHTML = `
+            <div class="section-title">Nearby Requests</div>
+            <p class="loading-text">
+                <i class="fa-solid fa-spinner fa-spin"></i> Loading pending requests...
+            </p>
+        `;
+
+        // Assuming you have this RPC function to get nearby requests
+        const { data: requests, error } = await supabase.rpc('get_nearby_pending_requests');
+
+        if (error) {
+            console.error("Error fetching pending requests:", error);
+            container.innerHTML = `<div class="section-title">Nearby Requests</div><p style="text-align:center; color:red;">Error loading requests.</p>`;
+            return;
+        }
+
+        if (requests.length === 0) {
+            container.innerHTML = `<div class="section-title">Nearby Requests</div><p class="loading-text">No pending requests found.</p>`;
+            return;
+        }
+
+        let requestsHtml = `<div class="section-title">Nearby Requests</div>`;
+        
+        requests.forEach(req => {
+            const distance = req.distance_km ? `${parseFloat(req.distance_km).toFixed(1)}km` : '0.0km';
+            const weightText = req.weight ? `${req.weight.toFixed(1)}kg` : 'N/A'; 
+            const activityLabel = req.activity_type === 'Mission' ? 'Mission' : (req.activity_type === 'Manual' ? 'Manual Activity' : 'Collection');
+            
+            requestsHtml += `
+                <div class="task-card" data-activity-id="${req.activity_id}">
+                    <div class="card-header">
+                        <div class="user-name">${req.user_name || 'Anonymous User'}</div>
+                        <div class="distance-badge">${distance}</div>
+                    </div>
+                    <div class="card-details">
+                        <div><b>${activityLabel}:</b> ${weightText} ${req.item_description || 'Waste'}</div>
+                        <span class="sub-text">Activity ID: #${req.activity_id} | ${new Date(req.created_at).toLocaleString()}</span>
+                    </div>
+                    <button class="btn-accept" onclick="acceptJob(${req.activity_id})">
+                        ACCEPT <i class="fa-solid fa-chevron-right" style="font-size:0.7rem;"></i>
+                    </button>
+                </div>
+            `;
+        });
+
+        container.innerHTML = requestsHtml;
+    }
+
+
+    // --- Toggle Online/Offline ---
+    function toggleStatus(element) {
+        const dot = element.querySelector('.status-dot');
+        const text = element.querySelector('.status-text');
+        if(text.innerText === "ONLINE") {
+            text.innerText = "OFFLINE";
+            dot.style.backgroundColor = "#ccc";
+            dot.style.boxShadow = "none";
+            element.style.opacity = "0.7";
+        } else {
+            text.innerText = "ONLINE";
+            dot.style.backgroundColor = "var(--accent-green)";
+            dot.style.boxShadow = "0 0 5px var(--accent-green)";
+            element.style.opacity = "1";
+        }
+    }
+
+    // --- Accept Job Flow ---
+    function acceptJob(activityId) {
+        console.log(`Accepting job with ID: ${activityId}`);
+        window.location.href = 'moderator_tasks.html'; 
+    }
+
+    // --- INITIALIZATION ---
+    document.addEventListener('DOMContentLoaded', () => {
+        // Initialization ng Chart
+        const ctx = document.getElementById('collectionChart').getContext('2d');
+        collectionChart = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: ['M', 'T', 'W', 'T', 'F', 'S', 'S'],
+                datasets: [{
+                    label: 'Pickups',
+                    data: [0, 0, 0, 0, 0, 0, 0], 
+                    backgroundColor: '#02451A',
+                    borderRadius: 4,
+                    barThickness: 15
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    y: { display: false, beginAtZero: true },
+                    x: { grid: { display: false } }
+                }
+            }
+        });
+        
+        // Fetch data
+        supabase.auth.getSession().then(({ data: { session } }) => {
+            if (session) {
+                fetchAndUpdateStats();
+                fetchAndUpdateChart();
+                fetchAndRenderRequests();
+            } else {
+                console.warn("User not authenticated.");
+            }
+        });
+    });
+</script>
+</body>
+</html>

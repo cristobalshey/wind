@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EcoTrack - Security</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <style>
+        :root {
+            --primary-green: #02451A;
+            --white: #ffffff;
+            --text-dark: #333;
+            --text-grey: #666;
+            --light-grey-bg: #f4f7f6;
+            --card-shadow: 0 4px 12px rgba(0,0,0,0.08);
+            --input-border: #e0e0e0;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Baloo Da 2', cursive; background-color: var(--light-grey-bg); color: var(--text-dark); min-height: 100vh; padding-bottom: 90px; }
+
+        .top-header { position: sticky; top: 0; background-color: var(--white); padding: 15px 20px; display: flex; align-items: center; box-shadow: 0 2px 10px rgba(0,0,0,0.05); z-index: 100; }
+        .back-btn { font-size: 1.2rem; color: var(--text-dark); margin-right: 15px; cursor: pointer; text-decoration: none; }
+        .header-title { font-size: 1.2rem; font-weight: 800; color: var(--primary-green); text-transform: uppercase; }
+
+        .content-container { padding: 20px; width: 100%; max-width: 600px; margin: 0 auto; }
+
+        .menu-card { background-color: var(--white); border-radius: 20px; padding: 20px; box-shadow: var(--card-shadow); margin-bottom: 15px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; transition: 0.2s; border: 1px solid transparent; }
+        .menu-card:hover { transform: translateY(-2px); border-color: var(--primary-green); }
+        .card-left { display: flex; align-items: center; }
+        .card-icon { width: 50px; height: 50px; border-radius: 12px; background-color: #E3F2FD; color: #2196F3; display: flex; justify-content: center; align-items: center; font-size: 1.5rem; margin-right: 15px; }
+        .pin-icon { background-color: #FFF3E0; color: #FF9800; }
+        .card-info h3 { font-size: 1.1rem; font-weight: 800; }
+        .card-info p { font-size: 0.8rem; color: var(--text-grey); }
+
+        .security-form-card { background-color: var(--white); border-radius: 25px; padding: 25px 20px; box-shadow: var(--card-shadow); display: none; }
+        .form-header { margin-bottom: 20px; display: flex; align-items: center; gap: 10px; }
+        .form-title { font-size: 1.2rem; font-weight: 800; color: var(--primary-green); }
+
+        .form-group { margin-bottom: 15px; }
+        .form-label { font-size: 0.85rem; font-weight: 700; margin-bottom: 5px; display: block; }
+        .input-wrapper { position: relative; display: flex; align-items: center; }
+        .form-control { width: 100%; padding: 14px 45px 14px 15px; border: 2px solid var(--input-border); border-radius: 15px; font-family: inherit; font-size: 1.1rem; outline: none; transition: 0.2s; }
+        .form-control:focus { border-color: var(--primary-green); }
+        .toggle-eye { position: absolute; right: 15px; color: #aaa; cursor: pointer; }
+
+        .update-btn { background-color: var(--primary-green); color: white; width: 100%; padding: 15px; border: none; border-radius: 15px; font-family: inherit; font-size: 1rem; font-weight: 800; text-transform: uppercase; cursor: pointer; margin-top: 10px; }
+        .update-btn:active { transform: scale(0.98); }
+
+        /* PIN specific styling */
+        .pin-input { letter-spacing: 10px; text-align: center; font-weight: 800; }
+
+        .bottom-nav-container { position: fixed; bottom: 20px; left: 0; width: 100%; display: flex; justify-content: center; z-index: 999; }
+        .bottom-nav { background-color: var(--primary-green); width: 90%; max-width: 400px; height: 65px; border-radius: 35px; display: flex; justify-content: space-around; align-items: center; box-shadow: 0 5px 20px rgba(0,0,0,0.2); }
+        .nav-item { color: rgba(255, 255, 255, 0.6); font-size: 1.4rem; text-decoration: none; }
+        .nav-item.active { color: var(--primary-green); background-color: white; width: 50px; height: 50px; border-radius: 50%; display: flex; align-items: center; justify-content: center; transform: translateY(-5px); }
+    </style>
+</head>
+<body>
+
+    <div class="top-header">
+        <a href="profile.html" class="back-btn" id="mainBackBtn"><i class="fa-solid fa-arrow-left"></i></a>
+        <div class="header-title">Security</div>
+    </div>
+
+    <div class="content-container">
+        
+        <div id="securityMenu">
+            <div class="menu-card" onclick="showForm('password')">
+                <div class="card-left">
+                    <div class="card-icon"><i class="fa-solid fa-lock"></i></div>
+                    <div class="card-info"><h3>Change Password</h3><p>Secure your login access</p></div>
+                </div>
+                <i class="fa-solid fa-chevron-right" style="color:#ccc"></i>
+            </div>
+            <div class="menu-card" onclick="showForm('pin')">
+                <div class="card-left">
+                    <div class="card-icon pin-icon"><i class="fa-solid fa-key"></i></div>
+                    <div class="card-info"><h3>Change Transaction PIN</h3><p>Used for rewards & redemptions</p></div>
+                </div>
+                <i class="fa-solid fa-chevron-right" style="color:#ccc"></i>
+            </div>
+        </div>
+
+        <div class="security-form-card" id="passwordForm">
+            <div class="form-header">
+                <i class="fa-solid fa-arrow-left" onclick="showMenu()" style="cursor:pointer"></i>
+                <span class="form-title">Update Password</span>
+            </div>
+            <form onsubmit="updatePassword(event)">
+                <div class="form-group">
+                    <label class="form-label">Current Password</label>
+                    <div class="input-wrapper">
+                        <input type="password" class="form-control" id="currentPass" required>
+                        <i class="fa-solid fa-eye-slash toggle-eye" onclick="toggleVisibility('currentPass', this)"></i>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">New Password</label>
+                    <div class="input-wrapper">
+                        <input type="password" class="form-control" id="newPass" required>
+                        <i class="fa-solid fa-eye-slash toggle-eye" onclick="toggleVisibility('newPass', this)"></i>
+                    </div>
+                </div>
+                <button type="submit" class="update-btn" id="btnUpdatePass">Save Changes</button>
+            </form>
+        </div>
+
+        <div class="security-form-card" id="pinForm">
+            <div class="form-header">
+                <i class="fa-solid fa-arrow-left" onclick="showMenu()" style="cursor:pointer"></i>
+                <span class="form-title">Update 4-Digit PIN</span>
+            </div>
+            <form onsubmit="updatePin(event)">
+                <div class="form-group">
+                    <label class="form-label">Current PIN</label>
+                    <div class="input-wrapper">
+                        <input type="password" class="form-control pin-input" id="currentPin" 
+                               maxlength="4" inputmode="numeric" placeholder="••••" required>
+                        <i class="fa-solid fa-eye-slash toggle-eye" onclick="toggleVisibility('currentPin', this)"></i>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">New 4-Digit PIN</label>
+                    <div class="input-wrapper">
+                        <input type="password" class="form-control pin-input" id="newPin" 
+                               maxlength="4" inputmode="numeric" placeholder="••••" required>
+                        <i class="fa-solid fa-eye-slash toggle-eye" onclick="toggleVisibility('newPin', this)"></i>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Confirm New PIN</label>
+                    <div class="input-wrapper">
+                        <input type="password" class="form-control pin-input" id="confirmPin" 
+                               maxlength="4" inputmode="numeric" placeholder="••••" required>
+                        <i class="fa-solid fa-eye-slash toggle-eye" onclick="toggleVisibility('confirmPin', this)"></i>
+                    </div>
+                </div>
+                <button type="submit" class="update-btn" id="btnUpdatePin">Update Security PIN</button>
+            </form>
+        </div>
+
+    </div>
+
+    <div class="bottom-nav-container">
+        <nav class="bottom-nav">
+            <a href="feed.html" class="nav-item"><i class="fa-solid fa-list-ul"></i></a>
+            <a href="home_game.html" class="nav-item"><i class="fa-solid fa-gamepad"></i></a>
+            <a href="stat.html" class="nav-item"><i class="fa-solid fa-chart-simple"></i></a>
+            <a href="profile.html" class="nav-item active"><i class="fa-regular fa-user"></i></a>
+        </nav>
+    </div>
+
+    <script>
+        const supabaseUrl = 'https://mkjtmkrtpgyclavfdirv.supabase.co';
+        const supabaseKey = 'sb_publishable_Qp0wsD7oPFqxETL6Eiar8g_Hca-_okH';
+        const supabase = window.supabase.createClient(supabaseUrl, supabaseKey);
+
+        let currentUser = null;
+        let dbRecord = null;
+
+        async function initPage() {
+            const { data: { session } } = await supabase.auth.getSession();
+            if (!session) {
+                window.location.href = "login.html";
+                return;
+            }
+            currentUser = session.user;
+
+            // Fetch security_pin from the table
+            const { data, error } = await supabase
+                .from('verification_requests')
+                .select('security_pin')
+                .eq('user_id', currentUser.id)
+                .single();
+            
+            dbRecord = data;
+        }
+        initPage();
+
+        // Prevent non-numeric characters in PIN fields
+        document.querySelectorAll('.pin-input').forEach(input => {
+            input.addEventListener('input', function(e) {
+                this.value = this.value.replace(/[^0-9]/g, '');
+            });
+        });
+
+        function showForm(type) {
+            document.getElementById('securityMenu').style.display = 'none';
+            if (type === 'password') document.getElementById('passwordForm').style.display = 'block';
+            else document.getElementById('pinForm').style.display = 'block';
+        }
+
+        function showMenu() {
+            document.getElementById('passwordForm').style.display = 'none';
+            document.getElementById('pinForm').style.display = 'none';
+            document.getElementById('securityMenu').style.display = 'block';
+        }
+
+        function toggleVisibility(id, icon) {
+            const el = document.getElementById(id);
+            if (el.type === "password") {
+                el.type = "text";
+                icon.classList.replace('fa-eye-slash', 'fa-eye');
+            } else {
+                el.type = "password";
+                icon.classList.replace('fa-eye', 'fa-eye-slash');
+            }
+        }
+
+        async function updatePassword(e) {
+            e.preventDefault();
+            const btn = document.getElementById('btnUpdatePass');
+            const currentP = document.getElementById('currentPass').value;
+            const newP = document.getElementById('newPass').value;
+
+            btn.disabled = true;
+            btn.innerText = "Verifying...";
+
+            const { error: loginError } = await supabase.auth.signInWithPassword({
+                email: currentUser.email,
+                password: currentP
+            });
+
+            if (loginError) {
+                Swal.fire('Error', 'Incorrect current password', 'error');
+                btn.disabled = false;
+                btn.innerText = "Save Changes";
+                return;
+            }
+
+            const { error: updateError } = await supabase.auth.updateUser({ password: newP });
+            if (updateError) Swal.fire('Error', updateError.message, 'error');
+            else Swal.fire('Success', 'Password updated!', 'success').then(showMenu);
+            
+            btn.disabled = false;
+            btn.innerText = "Save Changes";
+        }
+
+        async function updatePin(e) {
+            e.preventDefault();
+            const btn = document.getElementById('btnUpdatePin');
+            const currentVal = document.getElementById('currentPin').value;
+            const newVal = document.getElementById('newPin').value;
+            const confirmVal = document.getElementById('confirmPin').value;
+
+            if (newVal.length !== 4) {
+                Swal.fire('Error', 'PIN must be exactly 4 digits', 'warning');
+                return;
+            }
+
+            if (newVal !== confirmVal) {
+                Swal.fire('Error', 'New PINs do not match', 'error');
+                return;
+            }
+
+            btn.disabled = true;
+            btn.innerText = "Processing...";
+
+            // 1. Verify current PIN against DB record
+            if (dbRecord && dbRecord.security_pin && dbRecord.security_pin !== currentVal) {
+                Swal.fire('Error', 'Current PIN is incorrect', 'error');
+                btn.disabled = false;
+                btn.innerText = "Update Security PIN";
+                return;
+            }
+
+            // 2. Update the verification_requests table
+            const { error } = await supabase
+                .from('verification_requests')
+                .update({ security_pin: newVal })
+                .eq('user_id', currentUser.id);
+
+            if (error) {
+                Swal.fire('Error', error.message, 'error');
+            } else {
+                dbRecord.security_pin = newVal; // Update local state
+                Swal.fire('Success', 'Security PIN updated!', 'success').then(showMenu);
+            }
+
+            btn.disabled = false;
+            btn.innerText = "Update Security PIN";
+        }
+    </script>
+</body>
+</html>

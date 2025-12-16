@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EcoTrack - Project Creation</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdn.jsdelivr.net/npm/qrcode/build/qrcode.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+    <style>
+        :root {
+            --primary: #02451A;
+            --light-bg: #E8F5E9;
+            --white: #ffffff;
+            --text: #333;
+            --grey: #f4f6f8;
+            --sidebar-width: 280px;
+            --border-color: #e9ecef;
+            --card-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            --danger: #d32f2f;
+            --success: #2e7d32;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Baloo Da 2', cursive;
+            background-color: var(--grey);
+            color: var(--text);
+        }
+
+        /* --- Sidebar --- */
+        .sidebar {
+            width: var(--sidebar-width);
+            background-color: var(--white);
+            height: 100vh;
+            position: fixed;
+            left: 0; top: 0;
+            border-right: 1px solid var(--border-color);
+            display: flex; flex-direction: column; padding: 25px 0; z-index: 100;
+            overflow-y: auto;
+        }
+
+        .sidebar-brand {
+            padding: 0 30px 25px 30px;
+            font-size: 2rem; font-weight: 800; color: var(--primary);
+            text-transform: uppercase; display: flex; align-items: center; gap: 12px;
+        }
+
+        .sidebar-logo-img { height: 2.2rem; margin-top: -10px; margin-bottom: 5px; width: auto; display: block; }
+
+        .nav-menu { list-style: none; flex: 1; display: flex; flex-direction: column; }
+        .nav-link {
+            display: flex; align-items: center; padding: 15px 30px;
+            color: #555; text-decoration: none; font-weight: 600;
+            font-size: 1.1rem; transition: all 0.2s; border-left: 5px solid transparent; 
+        }
+        .nav-link i { width: 30px; font-size: 1.3rem; margin-right: 12px; text-align: center; }
+        .nav-link:hover, .nav-link.active { background-color: var(--light-bg); color: var(--primary); border-left-color: var(--primary); }
+        .logout-item { margin-top: auto; border-top: 1px solid var(--border-color); padding-top: 15px; }
+        .logout-link { color: var(--danger) !important; }
+        .logout-link i { color: var(--danger) !important; }
+
+        /* --- Main Content --- */
+        .main { margin-left: var(--sidebar-width); padding: 40px; width: calc(100% - var(--sidebar-width)); }
+
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+        .title h1 { font-size: 2rem; font-weight: 800; line-height: 1.2; }
+        .title p { color: #666; margin-top: 5px; }
+        
+        .admin-profile { display: flex; align-items: center; gap: 15px; }
+        .admin-avatar { width: 45px; height: 45px; border-radius: 50%; object-fit: cover; border: 2px solid var(--primary); }
+
+        /* --- Filter & Actions --- */
+        .filter-container { display: flex; align-items: center; margin-bottom: 25px; flex-wrap: wrap; gap: 10px; }
+        .filter-group { display: flex; gap: 10px; flex: 1; }
+        
+        .filter-btn {
+            background: white; border: 1px solid #ddd; padding: 8px 20px; border-radius: 20px;
+            font-family: inherit; font-weight: 600; color: #666; cursor: pointer; transition: 0.2s;
+        }
+        .filter-btn:hover, .filter-btn.active { background: var(--primary); color: white; border-color: var(--primary); }
+
+        .btn-export {
+            background-color: var(--primary); color: white; border: none; padding: 10px 20px;
+            border-radius: 8px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 8px;
+            font-family: inherit; box-shadow: 0 4px 10px rgba(0,0,0,0.1); transition: 0.2s;
+        }
+        .btn-export:hover { background-color: #145231; transform: translateY(-2px); }
+
+        /* --- Project Grid --- */
+        .projects-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 25px; }
+
+        .project-card {
+            background: var(--white); padding: 25px; border-radius: 15px;
+            box-shadow: var(--card-shadow); border: 1px solid var(--border-color);
+            position: relative; overflow: hidden; display: flex; flex-direction: column;
+            transition: transform 0.2s;
+        }
+        .project-card:hover { transform: translateY(-5px); }
+
+        .card-type-badge {
+            position: absolute; top: 20px; right: 20px;
+            padding: 5px 12px; border-radius: 20px; font-size: 0.8rem; font-weight: 700; color: white;
+            text-transform: uppercase;
+        }
+        .type-mission { background-color: #ff8c42; }
+        .type-quiz { background-color: #6f42c1; }
+
+        .card-title { font-size: 1.2rem; font-weight: 800; color: var(--primary); margin-bottom: 10px; padding-right: 60px;}
+        .card-desc { font-size: 0.95rem; color: #666; margin-bottom: 15px; line-height: 1.4; flex-grow: 1; }
+        .card-meta { font-size: 0.85rem; color: #888; margin-bottom: 20px; background: #f9f9f9; padding: 10px; border-radius: 8px; }
+        
+        .card-actions { display: flex; gap: 10px; margin-top: auto; }
+        .btn-card { flex: 1; padding: 10px; border-radius: 8px; border: none; font-weight: 700; cursor: pointer; font-family: inherit; transition: 0.2s; }
+        .btn-view { background: var(--light-bg); color: var(--primary); }
+        .btn-view:hover { background: #dcedc8; }
+        .btn-delete { background: #ffebee; color: var(--danger); }
+        .btn-delete:hover { background: #ffcdd2; }
+
+        .empty-state {
+            grid-column: 1 / -1; background: white; padding: 40px; text-align: center; border-radius: 15px; border: 2px dashed #ddd; color: #888;
+        }
+
+        /* --- FIXED FAB (Floating Action Button) --- */
+        .fab-container { 
+            position: fixed; bottom: 30px; right: 30px; z-index: 1000; 
+            display: flex; flex-direction: column-reverse; align-items: center; gap: 15px; 
+        }
+        
+        .fab-main {
+            width: 65px; height: 65px; border-radius: 50%; background: var(--primary); color: white;
+            font-size: 30px; border: none; cursor: pointer; box-shadow: 0 4px 15px rgba(2, 69, 26, 0.4);
+            display: flex; align-items: center; justify-content: center; transition: transform 0.3s;
+            z-index: 1002;
+        }
+        
+        .fab-options {
+            display: flex; flex-direction: column; gap: 15px;
+            visibility: hidden; opacity: 0; transform: translateY(20px);
+            transition: all 0.3s ease; z-index: 1001;
+        }
+
+        .fab-container.open .fab-options { visibility: visible; opacity: 1; transform: translateY(0); }
+        .fab-container.open .fab-main { transform: rotate(45deg); background-color: var(--danger); }
+
+        .fab-btn {
+            width: 50px; height: 50px; border-radius: 50%; border: none; color: white; cursor: pointer;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2); display: flex; align-items: center; justify-content: center; font-size: 20px;
+            transition: transform 0.2s;
+        }
+        
+        .fab-btn:hover { transform: scale(1.1); }
+        .fab-btn.type-mission { background-color: #ff8c42; }
+        .fab-btn.type-quiz { background-color: #6f42c1; }
+
+        /* --- Modal Styles --- */
+        .modal-overlay {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: none;
+            align-items: center; justify-content: center; z-index: 2000; backdrop-filter: blur(3px);
+        }
+        .modal-overlay.active { display: flex; }
+
+        .modal-box {
+            background: white; width: 95%; max-width: 600px; padding: 30px; border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2); max-height: 90vh; overflow-y: auto;
+        }
+
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .modal-title { font-size: 1.5rem; font-weight: 800; color: var(--primary); }
+        .modal-close { background: none; border: none; font-size: 1.5rem; color: #888; cursor: pointer; }
+
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .full-width { grid-column: 1 / -1; }
+        
+        label { display: block; font-weight: 600; margin-bottom: 5px; font-size: 0.9rem; }
+        input, select, textarea {
+            width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 8px;
+            font-family: inherit; font-size: 1rem; background: #fcfcfc;
+        }
+        textarea { height: 80px; resize: vertical; }
+
+        .modal-footer { margin-top: 25px; display: flex; justify-content: flex-end; gap: 10px; }
+        .btn-modal { padding: 10px 20px; border-radius: 8px; font-weight: 700; border: none; cursor: pointer; font-family: inherit; }
+        .btn-cancel { background: #eee; color: #333; }
+        .btn-submit { background: var(--primary); color: white; }
+
+        .preset-select { background-color: #e8f5e9; border: 2px solid var(--primary); color: var(--primary); font-weight: 700; }
+        .question-block { background: #f8f9fa; padding: 15px; border-radius: 10px; border: 1px solid #eee; margin-bottom: 10px; }
+        .question-header { display: flex; justify-content: space-between; margin-bottom: 5px; font-weight: 700; color: #555;}
+        .options-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px;}
+        
+        .swal2-popup { font-family: 'Baloo Da 2', cursive !important; }
+    </style>
+</head>
+<body>
+
+<nav class="sidebar">
+    <div class="sidebar-brand">
+        <img src="images/re.png" alt="Logo" class="sidebar-logo-img">
+        EcoTrack
+    </div>
+    <ul class="nav-menu">
+        <li class="nav-item"><a href="admin_dashboard.html" class="nav-link"><i class="fa-solid fa-gauge"></i> Dashboard</a></li>
+        <li class="nav-item"><a href="admin_user.html" class="nav-link"><i class="fa-solid fa-users"></i> Users</a></li>
+        <li class="nav-item"><a href="admin_moderator.html" class="nav-link"><i class="fa-solid fa-user-shield"></i> Moderators / Staff</a></li>
+        <li class="nav-item"><a href="admin_rewards.html" class="nav-link"><i class="fa-solid fa-gift"></i> Reward Redemption</a></li>
+        <li class="nav-item"><a href="admin_reports.html" class="nav-link"><i class="fa-solid fa-file-lines"></i> Reports</a></li>
+        <li class="nav-item"><a href="admin_projects.html" class="nav-link active"><i class="fa-solid fa-diagram-project"></i> Project Creation</a></li>
+        <li class="nav-item"><a href="admin_community.html" class="nav-link"><i class="fa-solid fa-comments"></i> Community</a></li>
+        <li class="nav-item"><a href="admin_budgets.html" class="nav-link"><i class="fa-solid fa-wallet"></i> Budgets</a></li>
+        <li class="nav-item logout-item"><a href="#" onclick="logout()" class="nav-link logout-link"><i class="fa-solid fa-right-from-bracket"></i> Logout</a></li>
+    </ul>
+</nav>
+
+<div class="main">
+    <div class="header">
+        <div class="title">
+            <h1>Project Management</h1>
+            <p>Create Missions and Quizzes for Residents</p>
+        </div>
+        <div class="admin-profile">
+=        </div>
+    </div>
+
+    <div class="filter-container">
+        <div class="filter-group">
+            <button class="filter-btn active" data-filter="all">All Projects</button>
+            <button class="filter-btn" data-filter="active">Active</button>
+            <button class="filter-btn" data-filter="upcoming">Upcoming</button>
+            <button class="filter-btn" data-filter="expired">Expired</button>
+        </div>
+        <button class="btn-export" onclick="exportProjects()">
+            <i class="fa-solid fa-file-export"></i> Export Projects
+        </button>
+    </div>
+
+    <div id="projectsContainer" class="projects-grid"></div>
+    <div id="emptyHint" class="empty-state" style="display:none;">
+        <i class="fa-solid fa-folder-open" style="font-size: 3rem; margin-bottom: 10px;"></i>
+        <p>No projects found. Click the + button to create one.</p>
+    </div>
+</div>
+
+<div class="fab-container" id="fabWrap">
+    <div class="fab-options">
+        <button type="button" class="fab-btn type-mission" title="Create Mission" onclick="openForm('Mission')"><i class="fas fa-broom"></i></button>
+        <button type="button" class="fab-btn type-quiz" title="Create Quiz" onclick="openForm('Quiz')"><i class="fas fa-brain"></i></button>
+    </div>
+    <button type="button" class="fab-main" id="fabBtn"><i class="fa-solid fa-plus"></i></button>
+</div>
+
+<div id="formModal" class="modal-overlay">
+    <div class="modal-box">
+        <div class="modal-header">
+            <h3 class="modal-title" id="formModalTitle">Create Project</h3>
+            <button class="modal-close" onclick="closeForm()">&times;</button>
+        </div>
+
+        <form id="formMission" class="form-grid" style="display:none" onsubmit="submitForm(event,'Mission')">
+            <div class="full-width">
+                <label style="color: var(--primary);">🎯 Select from 20 Presets (Tagalog)</label>
+                <select id="missionPreset" class="preset-select" onchange="applyMissionPreset()">
+                    <option value="">-- Choose a Mission Preset --</option>
+                </select>
+            </div>
+            
+            <hr class="full-width" style="border: 0; border-top: 1px dashed #ccc; margin: 10px 0;">
+
+            <div class="full-width">
+                <label>Mission Title</label>
+                <input id="missionTitle" required>
+            </div>
+            <div class="full-width">
+                <label>Description</label>
+                <textarea id="missionDesc" required></textarea>
+            </div>
+            
+            <div class="full-width">
+                <label>Waste Material (Points per kg)</label>
+                <input id="missionWasteName" readonly style="background: #eee;">
+                <input type="hidden" id="missionWasteRate"> 
+            </div>
+
+            <div>
+                <label>Target Weight (kg)</label>
+                <input type="number" id="missionWeight" min="0.1" step="0.1" required oninput="calcMissionPoints()">
+            </div>
+            <div>
+                <label>Total Points (Auto)</label>
+                <input id="missionPoints" readonly value="0" style="background: #e9ecef; color: var(--primary); font-weight:bold;">
+            </div>
+            <div>
+                <label>Start Date</label>
+                <input type="date" id="missionStart" required>
+            </div>
+            <div>
+                <label>End Date</label>
+                <input type="date" id="missionEnd" required>
+            </div>
+            <div class="full-width modal-footer">
+                <button type="button" class="btn-modal btn-cancel" onclick="closeForm()">Cancel</button>
+                <button type="submit" class="btn-modal btn-submit">Create Mission</button>
+            </div>
+        </form>
+
+        <form id="formQuiz" class="form-grid" style="display:none" onsubmit="submitForm(event,'Quiz')">
+            <div class="full-width">
+                <label style="color: var(--primary);">🧠 Select from 5 Presets (Tagalog)</label>
+                <select id="quizPreset" class="preset-select" onchange="applyQuizPreset()">
+                    <option value="">-- Choose a Quiz Preset --</option>
+                </select>
+            </div>
+
+            <hr class="full-width" style="border: 0; border-top: 1px dashed #ccc; margin: 10px 0;">
+
+            <div class="full-width">
+                <label>Quiz Title</label>
+                <input id="quizTitle" required>
+            </div>
+            <div class="full-width">
+                <label>Description</label>
+                <textarea id="quizDesc" required></textarea>
+            </div>
+            <div>
+                <label>Pts per Question</label>
+                <input type="number" id="quizPoints" min="1" value="10" required oninput="updateQuizTotal()">
+            </div>
+            <div>
+                <label>Total Pts (Auto)</label>
+                <input id="quizTotalPoints" readonly value="0" style="background: #e9ecef; font-weight:bold;">
+            </div>
+            <div>
+                <label>Start Date</label>
+                <input type="date" id="quizStart" required>
+            </div>
+            <div>
+                <label>End Date</label>
+                <input type="date" id="quizEnd" required>
+            </div>
+            
+            <div class="full-width">
+                <h4 style="margin: 15px 0 10px; color: var(--primary);">Questions Builder</h4>
+                <div id="questionsContainer"></div>
+                <button type="button" class="btn-modal" style="background: #eee; width:100%; margin-top:10px; color:#333;" onclick="addQuestion()">
+                    <i class="fa-solid fa-plus"></i> Add Question Manually
+                </button>
+            </div>
+
+            <div class="full-width modal-footer">
+                <button type="button" class="btn-modal btn-cancel" onclick="closeForm()">Cancel</button>
+                <button type="submit" class="btn-modal btn-submit">Create Quiz</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div id="detailModal" class="modal-overlay">
+    <div class="modal-box" style="text-align: center;">
+        <div class="modal-header">
+            <h3 class="modal-title" id="detailTitle">Project Details</h3>
+            <button class="modal-close" onclick="closeDetail()">&times;</button>
+        </div>
+        <div id="detailBody" style="text-align: left; margin-bottom: 20px;"></div>
+        <div style="background: #f8f9fa; padding: 20px; border-radius: 10px; display: inline-block;">
+            <canvas id="detailQR"></canvas>
+            <div id="qrCodeText" style="margin-top: 10px; font-weight: bold; color: var(--primary);"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // --- CONFIGURATION ---
+    const supabaseUrl = 'https://mkjtmkrtpgyclavfdirv.supabase.co';
+    const supabaseKey = 'sb_publishable_Qp0wsD7oPFqxETL6Eiar8g_Hca-_okH';
+    const supabase = window.supabase.createClient(supabaseUrl, supabaseKey);
+
+    let projects = [];
+    let missionTemplates = [];
+    let quizTemplates = [];
+    let currentFilter = 'all';
+
+    // --- 1. Init & Fetch ---
+    async function initPage() {
+        await fetchTemplates(); // Load presets
+        await fetchProjects();  // Load active projects
+    }
+
+    async function fetchTemplates() {
+        const { data, error } = await supabase.from('project_templates').select('*');
+        if (error) console.error("Error loading templates:", error);
+        else {
+            missionTemplates = data.filter(t => t.type === 'Mission');
+            quizTemplates = data.filter(t => t.type === 'Quiz');
+            populateDropdowns();
+        }
+    }
+
+    function populateDropdowns() {
+        const mSelect = document.getElementById('missionPreset');
+        const qSelect = document.getElementById('quizPreset');
+
+        mSelect.innerHTML = '<option value="">-- Choose a Mission Preset --</option>';
+        qSelect.innerHTML = '<option value="">-- Choose a Quiz Preset --</option>';
+
+        missionTemplates.forEach(m => {
+            const opt = document.createElement('option');
+            opt.value = m.id;
+            opt.textContent = `${m.title} (${m.waste_type_rate} pts/kg)`;
+            mSelect.appendChild(opt);
+        });
+
+        quizTemplates.forEach(q => {
+            const opt = document.createElement('option');
+            opt.value = q.id;
+            opt.textContent = q.title;
+            qSelect.appendChild(opt);
+        });
+    }
+
+    async function fetchProjects() {
+        const { data, error } = await supabase
+            .from('projects')
+            .select('*')
+            .order('created_at', { ascending: false });
+
+        if (error) {
+            Swal.fire({ icon: 'error', title: 'Error', text: error.message });
+        } else {
+            projects = data.map(p => {
+                p.status = computeStatus(p.start_date, p.end_date);
+                return p;
+            });
+            renderProjects();
+        }
+    }
+
+    // --- 2. Preset Handlers ---
+    function applyMissionPreset() {
+        const id = parseInt(document.getElementById('missionPreset').value);
+        const preset = missionTemplates.find(m => m.id === id);
+        
+        if(preset) {
+            document.getElementById('missionTitle').value = preset.title;
+            document.getElementById('missionDesc').value = preset.description;
+            document.getElementById('missionWasteName').value = preset.waste_material;
+            document.getElementById('missionWasteRate').value = preset.waste_type_rate;
+            
+            // Clear fields that need manual input
+            document.getElementById('missionStart').value = '';
+            document.getElementById('missionEnd').value = '';
+            document.getElementById('missionWeight').value = '';
+            document.getElementById('missionPoints').value = '0';
+            
+            document.getElementById('missionWeight').focus();
+        }
+    }
+
+    function applyQuizPreset() {
+        const id = parseInt(document.getElementById('quizPreset').value);
+        const preset = quizTemplates.find(q => q.id === id);
+        
+        if(preset) {
+            document.getElementById('quizTitle').value = preset.title;
+            document.getElementById('quizDesc').value = preset.description;
+            document.getElementById('quizStart').value = '';
+            document.getElementById('quizEnd').value = '';
+            
+            document.getElementById('questionsContainer').innerHTML = '';
+            questionCount = 0;
+
+            if (preset.quiz_data) {
+                preset.quiz_data.forEach(q => addQuestion(q));
+            }
+        }
+    }
+
+    // --- 3. Calculation & Helpers ---
+    function calcMissionPoints() {
+        const rate = parseFloat(document.getElementById('missionWasteRate').value) || 0;
+        const weight = parseFloat(document.getElementById('missionWeight').value) || 0;
+        document.getElementById('missionPoints').value = (rate * weight).toFixed(0);
+    }
+
+    // --- 4. Questions ---
+    let questionCount = 0;
+    function addQuestion(data = null) {
+        questionCount++;
+        const div = document.createElement('div');
+        div.className = 'question-block';
+        
+        const qVal = data ? data.question : '';
+        const aVal = data ? data.options.A : '';
+        const bVal = data ? data.options.B : '';
+        const cVal = data ? data.options.C : '';
+        const dVal = data ? data.options.D : '';
+        const ansVal = data ? data.answer : '';
+
+        div.innerHTML = `
+            <div class="question-header">
+                <span>Question ${questionCount}</span>
+                <button type="button" onclick="this.parentElement.parentElement.remove(); updateQuizTotal()" style="color:var(--danger); border:none; background:none; cursor:pointer;"><i class="fa-solid fa-trash"></i></button>
+            </div>
+            <input placeholder="Enter Question text..." value="${qVal}" required style="margin-bottom:8px;">
+            <div class="options-grid">
+                <input placeholder="Option A" value="${aVal}" required>
+                <input placeholder="Option B" value="${bVal}" required>
+                <input placeholder="Option C" value="${cVal}">
+                <input placeholder="Option D" value="${dVal}">
+            </div>
+            <select style="margin-top:5px;" required>
+                <option value="">Select Correct Answer</option>
+                <option value="A" ${ansVal==='A'?'selected':''}>A</option>
+                <option value="B" ${ansVal==='B'?'selected':''}>B</option>
+                <option value="C" ${ansVal==='C'?'selected':''}>C</option>
+                <option value="D" ${ansVal==='D'?'selected':''}>D</option>
+            </select>
+        `;
+        document.getElementById('questionsContainer').appendChild(div);
+        updateQuizTotal();
+    }
+
+    function updateQuizTotal() {
+        const ptsPerQ = parseFloat(document.getElementById('quizPoints').value) || 0;
+        const count = document.querySelectorAll('.question-block').length;
+        document.getElementById('quizTotalPoints').value = ptsPerQ * count;
+    }
+    document.getElementById('quizPoints').addEventListener('input', updateQuizTotal);
+
+    // --- 5. Submit ---
+    async function submitForm(e, type) {
+        e.preventDefault();
+        
+        const code = (type === 'Mission' ? 'MSN' : 'QZ') + '-' + Math.floor(1000 + Math.random() * 9000);
+        let insertData = {};
+
+        if (type === 'Mission') {
+            insertData = {
+                type: 'Mission',
+                title: document.getElementById('missionTitle').value,
+                description: document.getElementById('missionDesc').value,
+                start_date: document.getElementById('missionStart').value,
+                end_date: document.getElementById('missionEnd').value,
+                total_points: document.getElementById('missionPoints').value,
+                code: code,
+                waste_material: document.getElementById('missionWasteName').value,
+                waste_type_rate: document.getElementById('missionWasteRate').value,
+                target_weight: document.getElementById('missionWeight').value
+            };
+        } else if (type === 'Quiz') {
+            const questions = [];
+            document.querySelectorAll('.question-block').forEach((block, index) => {
+                const inputs = block.querySelectorAll('input');
+                const select = block.querySelector('select');
+                questions.push({
+                    id: index + 1,
+                    question: inputs[0].value,
+                    options: { A: inputs[1].value, B: inputs[2].value, C: inputs[3].value, D: inputs[4].value },
+                    answer: select.value
+                });
+            });
+
+            insertData = {
+                type: 'Quiz',
+                title: document.getElementById('quizTitle').value,
+                description: document.getElementById('quizDesc').value,
+                start_date: document.getElementById('quizStart').value,
+                end_date: document.getElementById('quizEnd').value,
+                total_points: document.getElementById('quizTotalPoints').value,
+                code: code,
+                points_per_question: document.getElementById('quizPoints').value,
+                quiz_data: questions
+            };
+        }
+
+        const { error } = await supabase.from('projects').insert(insertData);
+
+        if (error) {
+            Swal.fire({ icon: 'error', title: 'Failed', text: error.message });
+        } else {
+            Swal.fire({ icon: 'success', title: 'Created!', text: `${type} added successfully.` });
+            closeForm();
+            e.target.reset();
+            if(type==='Quiz') {
+                document.getElementById('questionsContainer').innerHTML = '';
+                questionCount = 0;
+            }
+            fetchProjects();
+        }
+    }
+
+    // --- 6. View Detail Logic ---
+    function viewDetail(id) {
+        const p = projects.find(x => x.id === id);
+        if(!p) return;
+
+        const qrString = `EcoTrack|${p.type}|${p.code}`;
+        
+        // --- ADDED WEIGHT LOGIC HERE ---
+        let weightInfo = '';
+        if(p.type === 'Mission' && p.target_weight) {
+            weightInfo = `<p><b>Target Weight:</b> ${p.target_weight} kg</p>`;
+        }
+
+        document.getElementById('detailBody').innerHTML = `
+            <p><b>Title:</b> ${p.title}</p>
+            <p><b>Description:</b> ${p.description}</p>
+            ${weightInfo}
+            <p><b>Points:</b> ${p.total_points}</p>
+            <hr style="margin: 10px 0; border: 0; border-top: 1px dashed #ccc;">
+            <p style="font-size: 0.9rem; color: #666;"><b>Duration:</b> ${fmt(p.start_date)} - ${fmt(p.end_date)}</p>
+        `;
+
+        const canvas = document.getElementById('detailQR');
+        QRCode.toCanvas(canvas, qrString, { width: 200 }, (e)=>{});
+        document.getElementById('qrCodeText').innerText = p.code;
+        document.getElementById('detailModal').classList.add('active');
+    }
+
+    // --- 7. UI Helpers ---
+    function renderProjects() {
+        const container = document.getElementById('projectsContainer');
+        const emptyHint = document.getElementById('emptyHint');
+        container.innerHTML = '';
+        const filtered = projects.filter(p => currentFilter === 'all' ? true : p.status === currentFilter);
+        
+        if(filtered.length === 0) { emptyHint.style.display = 'block'; return; }
+        emptyHint.style.display = 'none';
+
+        filtered.forEach(p => {
+            const card = document.createElement('div');
+            card.className = 'project-card';
+            const badgeClass = p.type === 'Mission' ? 'type-mission' : 'type-quiz';
+            card.innerHTML = `
+                <span class="card-type-badge ${badgeClass}">${p.type}</span>
+                <h3 class="card-title">${p.title}</h3>
+                <div class="card-meta">
+                    <div><b>${p.code}</b></div>
+                    <div>${fmt(p.start_date)} - ${fmt(p.end_date)}</div>
+                    <div style="color:${p.status==='active'?'green':'#999'}">● ${p.status.toUpperCase()}</div>
+                </div>
+                <p class="card-desc">${p.description}</p>
+                <div class="card-actions">
+                    <button class="btn-card btn-view" onclick="viewDetail(${p.id})">View Details</button>
+                    <button class="btn-card btn-delete" onclick="deleteProject(${p.id})"><i class="fa-solid fa-trash"></i></button>
+                </div>
+            `;
+            container.appendChild(card);
+        });
+    }
+
+    async function deleteProject(id) {
+        if((await Swal.fire({title:'Delete?', icon:'warning', showCancelButton:true})).isConfirmed) {
+            await supabase.from('projects').delete().eq('id', id);
+            fetchProjects();
+        }
+    }
+
+    function fmt(d) { return d ? new Date(d).toLocaleDateString() : '-'; }
+    function computeStatus(s, e) {
+        const now = new Date(); now.setHours(0,0,0,0);
+        const start = new Date(s); start.setHours(0,0,0,0);
+        const end = new Date(e); end.setHours(23,59,59,999);
+        return start > now ? 'upcoming' : (end < now ? 'expired' : 'active');
+    }
+
+    const fabWrap = document.getElementById('fabWrap');
+    document.getElementById('fabBtn').addEventListener('click', () => { 
+        fabWrap.classList.toggle('open'); 
+        document.getElementById('fabBtn').classList.toggle('rotate'); 
+    });
+    
+    function openForm(type) {
+        document.getElementById('formModal').classList.add('active');
+        document.getElementById('formModalTitle').textContent = `Create ${type}`;
+        document.querySelectorAll('.form-grid').forEach(f => f.style.display = 'none');
+        document.getElementById('form' + type).style.display = 'grid';
+        
+        document.getElementById('missionStart').value = '';
+        document.getElementById('missionEnd').value = '';
+        document.getElementById('quizStart').value = '';
+        document.getElementById('quizEnd').value = '';
+
+        if(type==='Quiz' && questionCount===0) addQuestion();
+    }
+    function closeForm() { document.getElementById('formModal').classList.remove('active'); }
+    function closeDetail() { document.getElementById('detailModal').classList.remove('active'); }
+
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            currentFilter = btn.dataset.filter;
+            renderProjects();
+        });
+    });
+    
+    function exportProjects() { 
+        const wb = XLSX.utils.book_new();
+        const data = [["Type","Title","Code","Status","Start","End","Points"]];
+        projects.forEach(p=>data.push([p.type,p.title,p.code,p.status,p.start_date,p.end_date,p.total_points]));
+        const ws = XLSX.utils.aoa_to_sheet(data);
+        XLSX.utils.book_append_sheet(wb, ws, "Projects");
+        XLSX.writeFile(wb, "Projects.xlsx");
+    }
+
+ async function logout() {
+        const result = await Swal.fire({
+            title: 'Logout?',
+            text: "Are you sure you want to sign out?",
+            icon: 'question',
+            showCancelButton: true,
+            confirmButtonColor: '#02451A',
+            cancelButtonColor: '#d33',
+            confirmButtonText: 'Yes, Logout'
+        });
+
+        if (result.isConfirmed) {
+            await supabase.auth.signOut();
+            window.location.href = "login.html";
+        }
+    }
+    initPage();
+</script>
+</body>
+</html>

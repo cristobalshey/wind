@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EcoTrack - Redeem History</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <style>
+        :root {
+            --primary-green: #02451A;
+            --white: #ffffff;
+            --text-dark: #333;
+            --card-shadow: 0 4px 12px rgba(0,0,0,0.08);
+            --status-success-bg: #E8F5E9; --status-success-text: #2E7D32;
+            --status-pending-bg: #FFF4E5; --status-pending-text: #ED6C02;
+            --status-failed-bg: #FFEBEE; --status-failed-text: #C62828;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Baloo Da 2', cursive; background-color: #f8faf9; color: var(--text-dark); min-height: 100vh; display: flex; flex-direction: column; }
+
+        .top-header { position: sticky; top: 0; background-color: var(--white); padding: 15px 20px; display: flex; align-items: center; box-shadow: 0 2px 10px rgba(0,0,0,0.05); z-index: 100; }
+        .back-btn { font-size: 1.2rem; color: var(--text-dark); margin-right: 15px; cursor: pointer; text-decoration: none; }
+        .header-title { font-size: 1.4rem; font-weight: 800; color: var(--primary-green); text-transform: uppercase; }
+
+        .history-container { padding: 20px; max-width: 600px; margin: 0 auto; width: 100%; }
+
+        .filter-tabs { display: flex; gap: 10px; margin-bottom: 20px; overflow-x: auto; padding-bottom: 5px; }
+        .filter-btn { padding: 8px 20px; border-radius: 20px; border: 1px solid #ddd; background: var(--white); font-family: inherit; font-size: 0.9rem; font-weight: 700; color: #666; cursor: pointer; white-space: nowrap; transition: 0.2s; }
+        .filter-btn.active { background-color: var(--primary-green); color: var(--white); border-color: var(--primary-green); }
+
+        .redeem-card { 
+            background-color: var(--white); border-radius: 18px; padding: 18px; 
+            margin-bottom: 15px; box-shadow: var(--card-shadow); display: flex; 
+            align-items: center; transition: all 0.2s; cursor: pointer; border: 1.5px solid transparent;
+        }
+        .redeem-card:active { transform: scale(0.98); }
+        
+        .item-icon { width: 50px; height: 50px; border-radius: 12px; background-color: #E8F5E9; display: flex; justify-content: center; align-items: center; margin-right: 15px; font-size: 1.4rem; color: var(--primary-green); flex-shrink: 0; }
+
+        .history-info { flex: 1; }
+        .item-name { font-weight: 800; font-size: 1.05rem; color: var(--text-dark); margin-bottom: 2px; }
+        .transaction-date { font-size: 0.8rem; color: #888; margin-bottom: 8px; }
+
+        .ref-container { font-size: 0.75rem; color: var(--primary-green); background: #f0fdf4; padding: 4px 8px; border-radius: 6px; display: inline-block; margin-top: 4px; font-weight: 600; border: 1px dashed #c2e7b1; }
+
+        .status-badge { font-size: 0.7rem; font-weight: 800; padding: 4px 10px; border-radius: 8px; text-transform: uppercase; display: inline-block; }
+        .status-completed { background-color: var(--status-success-bg); color: var(--status-success-text); }
+        .status-pending { background-color: var(--status-pending-bg); color: var(--status-pending-text); }
+        .status-rejected { background-color: var(--status-failed-bg); color: var(--status-failed-text); }
+
+        .history-points { text-align: right; min-width: 80px; }
+        .points-val { font-weight: 800; font-size: 1.2rem; color: #d32f2f; }
+        .points-label { font-size: 0.7rem; color: #999; text-transform: uppercase; font-weight: 700; }
+
+        .empty-state { text-align: center; padding: 60px 20px; color: #999; }
+        .fab { position: fixed; bottom: 30px; right: 20px; width: 60px; height: 60px; background-color: var(--primary-green); color: white; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 1.5rem; box-shadow: 0 8px 24px rgba(2, 69, 26, 0.3); text-decoration: none; z-index: 1000; }
+    </style>
+</head>
+<body>
+
+    <div class="top-header">
+        <a href="stat.html" class="back-btn"><i class="fa-solid fa-arrow-left"></i></a>
+        <div class="header-title">Redeem History</div>
+    </div>
+
+    <div class="history-container">
+        <div class="filter-tabs">
+            <button class="filter-btn active" onclick="setFilter('all', this)">All</button>
+            <button class="filter-btn" onclick="setFilter('completed', this)">Claimed</button>
+            <button class="filter-btn" onclick="setFilter('pending', this)">Processing</button>
+        </div>
+
+        <div id="history-list">
+            <div class="empty-state">Loading history...</div>
+        </div>
+    </div>
+
+    <a href="redeem.html" class="fab"><i class="fa-solid fa-plus"></i></a>
+
+    <script>
+        const supabase = window.supabase.createClient('https://mkjtmkrtpgyclavfdirv.supabase.co', 'sb_publishable_Qp0wsD7oPFqxETL6Eiar8g_Hca-_okH');
+
+        let allLogs = [];
+        let currentFilter = 'all';
+
+        async function fetchRedeemHistory() {
+            const { data: { user } } = await supabase.auth.getUser();
+            if (!user) {
+                document.getElementById('history-list').innerHTML = `<div class="empty-state">Please login to view history.</div>`;
+                return;
+            }
+
+            const { data: logs, error } = await supabase
+                .from('activity_logs')
+                .select('*')
+                .eq('user_id', user.id)
+                .eq('activity_type', 'Redeem')
+                .order('created_at', { ascending: false });
+
+            if (error) {
+                document.getElementById('history-list').innerHTML = `<div class="empty-state">Error loading data.</div>`;
+                return;
+            }
+
+            allLogs = logs;
+            renderList();
+        }
+
+        function setFilter(status, btn) {
+            document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            currentFilter = status;
+            renderList();
+        }
+
+        function renderList() {
+            const listContainer = document.getElementById('history-list');
+            const filtered = currentFilter === 'all' ? allLogs : allLogs.filter(log => log.status === currentFilter);
+
+            if (filtered.length === 0) {
+                listContainer.innerHTML = `<div class="empty-state">No redemptions found.</div>`;
+                return;
+            }
+
+            listContainer.innerHTML = '';
+            filtered.forEach(item => {
+                const date = new Date(item.created_at).toLocaleDateString('en-US', { 
+                    month: 'short', day: 'numeric', year: 'numeric'
+                });
+
+                // Logic for "Claimed" based on status = 'completed'
+                const statusLabel = item.status === 'pending' ? 'Processing' : (item.status === 'completed' ? 'Claimed' : 'Rejected');
+                
+                // Extracting Reference ID from qr_data
+                const refHtml = item.status === 'completed' && item.qr_data 
+                    ? `<div class="ref-container">Ref ID: ${item.qr_data}</div>` 
+                    : '';
+
+                const card = document.createElement('div');
+                card.className = 'redeem-card';
+                card.onclick = () => showProof(item);
+
+                card.innerHTML = `
+                    <div class="item-icon"><i class="fa-solid fa-receipt"></i></div>
+                    <div class="history-info">
+                        <div class="item-name">${item.mission_title || 'Reward Payout'}</div>
+                        <div class="transaction-date">${date}</div>
+                        <div class="status-badge status-${item.status}">${statusLabel}</div>
+                        ${refHtml}
+                    </div>
+                    <div class="history-points">
+                        <div class="points-val">${item.points_earned}</div>
+                        <div class="points-label">PTS</div>
+                    </div>
+                `;
+                listContainer.appendChild(card);
+            });
+        }
+
+        function showProof(item) {
+            if (item.status === 'pending') {
+                Swal.fire({
+                    title: 'Processing',
+                    text: 'Admin is currently processing your payout. Please wait for the Reference ID.',
+                    icon: 'info',
+                    confirmButtonColor: '#02451A'
+                });
+            } else if (item.status === 'completed') {
+                Swal.fire({
+                    title: 'Payout Successful!',
+                    html: `<b>Transaction Complete</b><br><br>Reference ID: ${item.qr_data || 'N/A'}`,
+                    imageUrl: item.proof_url || 'https://via.placeholder.com/400x200?text=Receipt+Image',
+                    imageAlt: 'Receipt',
+                    confirmButtonColor: '#02451A'
+                });
+            } else {
+                Swal.fire({
+                    title: 'Rejected',
+                    text: 'This redemption request was not approved.',
+                    icon: 'error',
+                    confirmButtonColor: '#C62828'
+                });
+            }
+        }
+
+        fetchRedeemHistory();
+    </script>
+</body>
+</html>

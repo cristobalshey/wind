@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EcoTrack - Activity History</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <style>
+        :root {
+            --primary-green: #02451A;
+            --accent-green: #00E676; 
+            --light-green-bg: #C8E6C9; 
+            --white: #ffffff;
+            --text-dark: #333;
+            --card-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            
+            /* Icon Backgrounds */
+            --bg-Mission: #E8F5E9; --text-Mission: #2E7D32;
+            --bg-Quiz: #E3F2FD; --text-Quiz: #1565C0;
+            --bg-Social: #FCE4EC; --text-Social: #C2185B;
+            --bg-Game: #FFF8E1; --text-Game: #F57F17; 
+            
+            /* Status Colors */
+            --status-pending-bg: #FFF3E0; --status-pending-text: #EF6C00;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Baloo Da 2', cursive;
+            background-color: #f4f7f6;
+            color: var(--text-dark);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* --- Header --- */
+        .top-header {
+            position: sticky; top: 0; background-color: var(--white);
+            padding: 15px 20px; display: flex; align-items: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05); z-index: 100;
+        }
+
+        .back-btn {
+            font-size: 1.2rem; color: var(--text-dark); margin-right: 15px;
+            cursor: pointer; text-decoration: none;
+        }
+
+        .header-title {
+            font-size: 1.4rem; font-weight: 800; color: var(--primary-green);
+            text-transform: uppercase;
+        }
+
+        /* --- Main Content --- */
+        .history-container {
+            padding: 20px; max-width: 600px; margin: 0 auto; width: 100%;
+        }
+
+        .empty-state { text-align: center; color: #666; margin-top: 50px; font-weight: 600; }
+
+
+        /* Filter Tabs */
+        .filter-tabs {
+            display: flex; gap: 10px; margin-bottom: 20px;
+            overflow-x: auto; padding-bottom: 5px;
+        }
+
+        .filter-btn {
+            padding: 8px 16px; border-radius: 20px; border: 1px solid #ddd;
+            background: var(--white); font-family: 'Baloo Da 2', cursive;
+            font-size: 0.85rem; font-weight: 700; color: #666;
+            cursor: pointer; white-space: nowrap;
+        }
+
+        .filter-btn.active {
+            background-color: var(--primary-green); color: var(--white);
+            border-color: var(--primary-green);
+        }
+
+        /* Activity Card */
+        .activity-card {
+            background-color: var(--white); border-radius: 15px; padding: 15px;
+            margin-bottom: 12px; box-shadow: var(--card-shadow);
+            display: flex; align-items: flex-start; transition: transform 0.2s;
+        }
+
+        .activity-card:hover { transform: translateY(-2px); }
+
+        .activity-icon {
+            width: 40px; height: 40px; border-radius: 50%; display: flex;
+            justify-content: center; align-items: center; margin-right: 15px;
+            font-size: 1.1rem; flex-shrink: 0;
+        }
+
+        /* Icon Styles based on Type */
+        .type-Mission { background-color: var(--bg-Mission); color: var(--text-Mission); }
+        .type-Quiz { background-color: var(--bg-Quiz); color: var(--text-Quiz); }
+        .type-Social { background-color: var(--bg-Social); color: var(--text-Social); }
+        .type-Game { background-color: var(--bg-Game); color: var(--text-Game); }
+
+        /* Icon Override for Status */
+        .pending-style { background-color: var(--status-pending-bg) !important; color: var(--status-pending-text) !important; }
+
+        .activity-info { flex: 1; }
+
+        .activity-title {
+            font-weight: 800; font-size: 0.95rem; color: var(--text-dark); line-height: 1.2;
+        }
+
+        .activity-meta {
+            font-size: 0.75rem; color: #777; margin-top: 4px;
+        }
+
+        .activity-details {
+            font-size: 0.8rem; color: #555; margin-top: 2px; font-weight: 500;
+            /* Added min-height to prevent layout jump on missing data */
+            min-height: 18px; 
+        }
+
+        .points-badge {
+            font-size: 0.75rem; font-weight: 800; color: var(--primary-green);
+            background-color: var(--light-green-bg); padding: 2px 8px;
+            border-radius: 10px; margin-left: 10px; white-space: nowrap;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="top-header">
+        <a href="stat.html" class="back-btn"><i class="fa-solid fa-arrow-left"></i></a>
+        <div class="header-title">Activity History</div>
+    </div>
+
+    <div class="history-container">
+        
+        <div class="filter-tabs" id="filterTabs">
+            <button class="filter-btn active" data-filter="All">All</button>
+            <button class="filter-btn" data-filter="Mission">Missions</button>
+            <button class="filter-btn" data-filter="Quiz">Quizzes</button>
+            <button class="filter-btn" data-filter="Social">Social</button>
+            <button class="filter-btn" data-filter="Game">Games</button>
+        </div>
+
+        <div id="activityList">
+            <div class="empty-state"><i class="fa-solid fa-spinner fa-spin"></i> Loading Activity History...</div>
+        </div>
+        
+    </div>
+<script>
+    // --- CONFIGURATION ---
+    const supabaseUrl = 'https://mkjtmkrtpgyclavfdirv.supabase.co';
+    const supabaseKey = 'sb_publishable_Qp0wsD7oPFqxETL6Eiar8g_Hca-_okH';
+    const supabase = window.supabase.createClient(supabaseUrl, supabaseKey);
+
+    let currentUser = null;
+    let allActivityData = []; // Store all merged data
+
+    // --- Utility Function ---
+    function formatDate(isoDate) {
+        const date = new Date(isoDate);
+        const now = new Date();
+        
+        const diffTime = Math.abs(now - date);
+        const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)); 
+        
+        const timeOptions = { hour: 'numeric', minute: '2-digit', hour12: true };
+        const dateOptions = { month: 'short', day: 'numeric' };
+        
+        const timePart = date.toLocaleTimeString('en-US', timeOptions);
+
+        if (diffDays <= 1) {
+            return `Today • ${timePart}`;
+        } else if (diffDays <= 2) {
+            return `Yesterday • ${timePart}`;
+        } else {
+            return `${date.toLocaleDateString('en-US', dateOptions)} • ${timePart}`;
+        }
+    }
+
+    // --- Data Processing Functions ---
+
+    function processActivityLogs(logs) {
+        return logs.map(log => {
+            const type = log.activity_type || 'Unknown';
+            const status = log.status || 'completed';
+            const points = log.points_earned || 0;
+            
+            let title = log.mission_title || `${type} Activity`;
+            let details = `Points: +${points}`;
+            let iconClass = 'fa-solid ';
+            let typeClass = `type-${type.replace(/\s/g, '')}`;
+            
+            if (type === 'Mission') {
+                if (status === 'pending') {
+                    title = 'Mission Submitted';
+                    details = `Awaiting review (${log.waste_type || 'N/A'})`;
+                    iconClass += 'fa-clock';
+                    typeClass = 'pending-style'; // Override color for pending
+                } else if (status === 'done' || status === 'completed') {
+                    iconClass += 'fa-trophy';
+                    details = log.mission_title || 'Mission completed.';
+                }
+            } else if (type === 'Quiz') {
+                iconClass += status === 'perfect' ? 'fa-star' : 'fa-book-open';
+                title = status === 'perfect' ? 'Quiz Perfect Score' : 'Quiz Completed';
+                details = log.mission_title || 'Quiz completed.';
+            } else if (type === 'Game') {
+                 title = 'Game Activity';
+                 iconClass += 'fa-gamepad';
+                 details = `${log.points_earned} points earned in game.`;
+            } else {
+                iconClass += 'fa-circle-info';
+            }
+
+            return {
+                timestamp: new Date(log.created_at).getTime(),
+                title: title,
+                details: details,
+                meta: formatDate(log.created_at),
+                points: points,
+                type: type,
+                iconClass: iconClass,
+                typeClass: typeClass
+            };
+        });
+    }
+
+    function processCommunityPosts(posts) {
+        return posts.map(post => {
+            return {
+                timestamp: new Date(post.created_at).getTime(),
+                title: 'New Community Post',
+                details: post.content ? post.content.substring(0, 50) + (post.content.length > 50 ? '...' : '') : 'Shared content.',
+                meta: formatDate(post.created_at),
+                points: 0,
+                type: 'Social',
+                iconClass: 'fa-solid fa-feather-alt',
+                typeClass: 'type-Social'
+            };
+        });
+    }
+
+    function processPostLikes(likes) {
+        return likes.map(like => {
+            return {
+                timestamp: new Date(like.created_at).getTime(),
+                title: 'Liked a Post',
+                details: `Liked post ID: ${like.post_id}`,
+                meta: formatDate(like.created_at),
+                points: 0, 
+                type: 'Social',
+                iconClass: 'fa-solid fa-heart',
+                typeClass: 'type-Social'
+            };
+        });
+    }
+
+
+    // --- Main Logic ---
+    async function fetchActivityHistory() {
+        const activityList = document.getElementById('activityList');
+        
+        // --- 1. Fetch Data Concurrently with optimized select fields ---
+        const [
+            { data: logs, error: logsError },
+            { data: posts, error: postsError },
+            { data: likes, error: likesError }
+        ] = await Promise.all([
+            // Optimized Select for Activity Logs (Missions, Quizzes, Games)
+            supabase.from('activity_logs')
+                .select('activity_type, points_earned, waste_type, created_at, status, mission_title, mission_id')
+                .eq('user_id', currentUser.id),
+            
+            // Optimized Select for Community Posts
+            supabase.from('community_posts')
+                .select('id, content, created_at')
+                .eq('user_id', currentUser.id),
+            
+            // Optimized Select for Post Likes
+            supabase.from('post_likes')
+                .select('post_id, created_at')
+                .eq('user_id', currentUser.id),
+        ]);
+
+        if (logsError || postsError || likesError) {
+            console.error("Error fetching one or more history tables. Check RLS.", { logsError, postsError, likesError });
+            activityList.innerHTML = '<div class="empty-state">Error loading history. Check RLS or network connection.</div>';
+            return;
+        }
+
+        // --- 2. Process and Merge Data ---
+        let mergedData = [];
+        mergedData = mergedData.concat(processActivityLogs(logs));
+        mergedData = mergedData.concat(processCommunityPosts(posts));
+        mergedData = mergedData.concat(processPostLikes(likes));
+
+        // --- 3. Sort Chronologically (Newest First) ---
+        mergedData.sort((a, b) => b.timestamp - a.timestamp);
+
+        allActivityData = mergedData;
+
+        if (allActivityData.length === 0) {
+            activityList.innerHTML = '<div class="empty-state">No activities recorded yet.</div>';
+        }
+    }
+
+    // Render the history list based on the filter
+    function renderHistory(filter) {
+        const activityList = document.getElementById('activityList');
+        let filteredData = allActivityData;
+        
+        if (filter !== 'All') {
+            filteredData = allActivityData.filter(item => item.type === filter);
+        }
+
+        if (filteredData.length === 0) {
+            activityList.innerHTML = '<div class="empty-state">No history found for this filter.</div>';
+            return;
+        }
+
+        activityList.innerHTML = ''; // Clear existing content
+
+        filteredData.forEach(item => {
+            const pointsBadge = item.points > 0 ? `<div class="points-badge">+${item.points} PTS</div>` : '';
+            
+            const card = `
+                <div class="activity-card">
+                    <div class="activity-icon ${item.typeClass}">
+                        <i class="${item.iconClass}"></i>
+                    </div>
+                    <div class="activity-info">
+                        <div class="activity-title">${item.title}</div>
+                        <div class="activity-details">${item.details}</div>
+                        <div class="activity-meta">${item.meta}</div>
+                    </div>
+                    ${pointsBadge}
+                </div>
+            `;
+            activityList.innerHTML += card;
+        });
+    }
+
+    // Setup filter button functionality
+    function setupFilters() {
+        const filterTabs = document.getElementById('filterTabs');
+        filterTabs.addEventListener('click', (e) => {
+            const btn = e.target.closest('.filter-btn');
+            if (btn) {
+                // Remove active class from all buttons
+                document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+                
+                // Add active class to the clicked button
+                btn.classList.add('active');
+                
+                // Render the history with the new filter
+                renderHistory(btn.getAttribute('data-filter'));
+            }
+        });
+    }
+
+    // Initialize the page and data load
+    async function init() {
+        // --- AUTH CHECK ADDED HERE ---
+        const { data: { session } } = await supabase.auth.getSession();
+        if (!session) {
+            window.location.href = "login.html";
+            return;
+        }
+        currentUser = session.user;
+
+        // Wait for fetching to complete before rendering the list and setting up filters
+        await fetchActivityHistory(); 
+        renderHistory('All');
+        setupFilters();
+    }
+    
+    init();
+</script>
+
+</body>
+</html>

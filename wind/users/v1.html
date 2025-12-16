@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EcoTrack - Verification Step 1</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <style>
+        :root { --primary-green: #02451A; --white: #ffffff; --text-dark: #333; --light-grey-bg: #f4f7f6; --card-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Baloo Da 2', cursive; background-color: var(--light-grey-bg); color: var(--text-dark); min-height: 100vh; padding-bottom: 90px; display: flex; flex-direction: column; }
+        .top-header { position: sticky; top: 0; background-color: var(--white); padding: 15px 20px; display: flex; align-items: center; box-shadow: 0 2px 10px rgba(0,0,0,0.05); z-index: 100; }
+        .back-btn { font-size: 1.2rem; color: var(--text-dark); margin-right: 15px; cursor: pointer; text-decoration: none; }
+        .header-title { font-size: 1.2rem; font-weight: 800; color: var(--primary-green); text-transform: uppercase; }
+        .content-container { padding: 20px; width: 100%; max-width: 600px; margin: 0 auto; }
+        .step-indicator { display: flex; justify-content: center; gap: 10px; margin-bottom: 20px; }
+        .step-dot { width: 10px; height: 10px; border-radius: 50%; background-color: #ccc; }
+        .step-dot.active { background-color: var(--primary-green); width: 30px; border-radius: 5px; }
+        .info-text { font-size: 0.9rem; color: #666; margin-bottom: 20px; text-align: center; background-color: #E8F5E9; padding: 15px; border-radius: 15px; border: 1px solid var(--primary-green); }
+        .form-container { background-color: var(--white); padding: 25px 20px; border-radius: 20px; box-shadow: var(--card-shadow); margin-bottom: 25px; }
+        .form-group { margin-bottom: 15px; }
+        .form-label { font-size: 0.9rem; font-weight: 700; color: var(--primary-green); margin-bottom: 5px; display: block; }
+        .form-control { width: 100%; padding: 12px; border: 2px solid #eee; border-radius: 12px; font-family: 'Baloo Da 2', cursive; font-size: 1rem; outline: none; transition: border-color 0.2s; background-color: #fafafa; }
+        .form-control:focus { border-color: var(--primary-green); background-color: var(--white); }
+        
+        .next-btn { 
+            background-color: var(--primary-green); 
+            color: var(--white); 
+            width: 100%; 
+            padding: 15px; 
+            border: none; 
+            border-radius: 15px; 
+            font-family: 'Baloo Da 2', cursive; 
+            font-size: 1.1rem; 
+            font-weight: 800; 
+            text-transform: uppercase; 
+            cursor: pointer; 
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2); 
+            transition: all 0.3s ease; 
+        }
+        
+        .next-btn:disabled {
+            background-color: #ccc;
+            cursor: not-allowed;
+            box-shadow: none;
+            opacity: 0.7;
+        }
+
+        .next-btn:not(:disabled):active { transform: scale(0.98); }
+        .swal2-popup { font-family: 'Baloo Da 2', cursive !important; }
+    </style>
+</head>
+<body>
+
+    <div class="top-header">
+        <a href="profile.html" class="back-btn"><i class="fa-solid fa-arrow-left"></i></a>
+        <div class="header-title">Verification (1/3)</div>
+    </div>
+
+    <div class="content-container">
+        
+        <div class="step-indicator">
+            <div class="step-dot active"></div>
+            <div class="step-dot"></div>
+            <div class="step-dot"></div>
+        </div>
+
+        <div class="info-text">
+            <i class="fa-solid fa-user-pen"></i> 
+            Let's start with your personal details.
+        </div>
+
+        <div class="form-container">
+            <div class="form-group">
+                <label class="form-label">Full Name</label>
+                <input type="text" class="form-control" id="fullName" placeholder="Juan Dela Cruz" oninput="checkForm()">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Date of Birth</label>
+                <input type="date" class="form-control" id="dob" oninput="checkForm()" onchange="checkForm()">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Address</label>
+                <input type="text" class="form-control" id="address" placeholder="Barangay, City, Province" oninput="checkForm()">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Contact Number</label>
+                <input type="tel" class="form-control" id="contact" placeholder="0912 345 6789" oninput="checkForm()">
+            </div>
+        </div>
+
+        <button class="next-btn" id="nextBtn" onclick="goToNextStep()" disabled>Next Step</button>
+    </div>
+
+<script>
+        // --- CONFIGURATION ---
+        const supabaseUrl = 'https://mkjtmkrtpgyclavfdirv.supabase.co';
+        const supabaseKey = 'sb_publishable_Qp0wsD7oPFqxETL6Eiar8g_Hca-_okH';
+        const supabase = window.supabase.createClient(supabaseUrl, supabaseKey);
+
+        const nextBtn = document.getElementById('nextBtn');
+        
+        // --- 1. INITIALIZE ---
+        async function initPage() {
+            const { data: { session } } = await supabase.auth.getSession();
+            
+            if (!session) {
+                window.location.href = "login.html";
+                return;
+            }
+
+            // 1. Check Local Storage first (If they hit "Back" or refreshed)
+            if (localStorage.getItem('verify_fullName')) {
+                loadFromLocalStorage();
+            } 
+            // 2. If Local Storage is empty, check Database
+            else {
+                await loadFromDatabase(session.user.id);
+            }
+        }
+
+        // --- 2. LOAD FUNCTIONS ---
+        function loadFromLocalStorage() {
+            document.getElementById('fullName').value = localStorage.getItem('verify_fullName') || '';
+            document.getElementById('dob').value = localStorage.getItem('verify_dob') || '';
+            document.getElementById('address').value = localStorage.getItem('verify_address') || '';
+            document.getElementById('contact').value = localStorage.getItem('verify_contact') || '';
+            checkForm(); // Enable button if valid
+        }
+
+        async function loadFromDatabase(userId) {
+            try {
+                const { data, error } = await supabase
+                    .from('verification_requests')
+                    .select('full_name, dob, address, contact_number')
+                    .eq('user_id', userId)
+                    .order('created_at', { ascending: false }) // Get newest
+                    .limit(1)
+                    .single();
+
+                if (error && error.code !== 'PGRST116') { 
+                    // PGRST116 means "No data found", which is fine. 
+                    // Any other error is a problem.
+                    console.error("Database Error:", error);
+                }
+
+                if (data) {
+                    console.log("Found existing data:", data); // Debugging
+                    document.getElementById('fullName').value = data.full_name || '';
+                    document.getElementById('dob').value = data.dob || '';
+                    document.getElementById('address').value = data.address || '';
+                    document.getElementById('contact').value = data.contact_number || '';
+                    
+                    // Show a toast that data was loaded
+                    const Toast = Swal.mixin({
+                        toast: true,
+                        position: 'top-end',
+                        showConfirmButton: false,
+                        timer: 3000
+                    });
+                    Toast.fire({ icon: 'success', title: 'Loaded saved details' });
+                    
+                    checkForm();
+                }
+            } catch (err) {
+                console.error("Load Error:", err);
+            }
+        }
+
+        // --- 3. VALIDATION ---
+        function checkForm() {
+            const name = document.getElementById('fullName').value.trim();
+            const dob = document.getElementById('dob').value;
+            const address = document.getElementById('address').value.trim();
+            const contact = document.getElementById('contact').value.trim();
+
+            if (name && dob && address && contact) {
+                nextBtn.disabled = false;
+            } else {
+                nextBtn.disabled = true;
+            }
+        }
+
+        // --- 4. NEXT STEP ---
+        function goToNextStep() {
+            if (!nextBtn.disabled) {
+                // Save/Update Local Storage with the latest edits
+                localStorage.setItem('verify_fullName', document.getElementById('fullName').value);
+                localStorage.setItem('verify_dob', document.getElementById('dob').value);
+                localStorage.setItem('verify_address', document.getElementById('address').value);
+                localStorage.setItem('verify_contact', document.getElementById('contact').value);
+                
+                window.location.href = "v2.html";
+            }
+        }
+
+        // Run Init
+        initPage();
+    </script>
+</body>
+</html>

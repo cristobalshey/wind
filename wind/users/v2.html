@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EcoTrack - Verification Step 2</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <style>
+        :root { --primary-green: #02451A; --white: #ffffff; --text-dark: #333; --light-grey-bg: #f4f7f6; }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Baloo Da 2', cursive; background-color: var(--light-grey-bg); min-height: 100vh; padding: 20px; display: flex; flex-direction: column; align-items: center; }
+        .header { width: 100%; max-width: 600px; display: flex; align-items: center; margin-bottom: 20px; }
+        .back-btn { font-size: 1.2rem; color: var(--text-dark); margin-right: 15px; cursor: pointer; }
+        .title { font-size: 1.2rem; font-weight: 800; color: var(--primary-green); text-transform: uppercase; }
+        .container { width: 100%; max-width: 600px; }
+        .step-indicator { display: flex; justify-content: center; gap: 10px; margin-bottom: 20px; }
+        .step-dot { width: 10px; height: 10px; border-radius: 50%; background: #ccc; }
+        .step-dot.active { background: var(--primary-green); width: 30px; border-radius: 5px; }
+        .form-card { background: white; padding: 25px; border-radius: 20px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); }
+        .form-group { margin-bottom: 15px; }
+        .form-label { font-weight: 700; color: var(--primary-green); display: block; margin-bottom: 5px; }
+        
+        .form-control { width: 100%; padding: 12px; border: 2px solid #eee; border-radius: 12px; outline: none; font-family: inherit; background-color: #fafafa; }
+        select.form-control { cursor: pointer; } 
+        
+        .next-btn { background: var(--primary-green); color: white; width: 100%; padding: 15px; border: none; border-radius: 15px; font-weight: 800; margin-top: 20px; cursor: pointer; transition: 0.3s; }
+        .next-btn:disabled { background: #ccc; cursor: not-allowed; opacity: 0.7; }
+        
+        .swal2-popup { font-family: 'Baloo Da 2', cursive !important; }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <a href="v1.html" class="back-btn"><i class="fa-solid fa-arrow-left"></i></a>
+        <div class="title">Verification (2/3)</div>
+    </div>
+
+    <div class="container">
+        <div class="step-indicator">
+            <div class="step-dot"></div><div class="step-dot active"></div><div class="step-dot"></div>
+        </div>
+
+        <div class="form-card">
+            <div class="form-group">
+                <label class="form-label">Type of ID</label>
+                <select id="idType" class="form-control" onchange="checkValidity()">
+                    <option value="" disabled selected>Select ID Type</option>
+                    <option value="National ID">National ID / PhilSys</option>
+                    <option value="Drivers License">Driver's License</option>
+                    <option value="Passport">Passport</option>
+                    <option value="UMID">UMID / SSS</option>
+                    <option value="Voters ID">Voter's ID</option>
+                    <option value="Postal ID">Postal ID</option>
+                    <option value="PhilHealth">PhilHealth ID</option>
+                    <option value="Student ID">Student ID (If Minor)</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Upload Photo of ID</label>
+                <input type="file" id="idFile" class="form-control" accept="image/*" onchange="previewFile()">
+            </div>
+            <img id="preview" style="width:100%; margin-top:10px; border-radius:10px; display:none;">
+        </div>
+
+        <button class="next-btn" id="nextBtn" onclick="uploadAndNext()" disabled>Next Step</button>
+    </div>
+
+    <script>
+        const supabase = window.supabase.createClient('https://mkjtmkrtpgyclavfdirv.supabase.co', 'sb_publishable_Qp0wsD7oPFqxETL6Eiar8g_Hca-_okH');
+        
+        let selectedFile = null;
+        let existingIdUrl = null; // Store existing URL if found
+        const nextBtn = document.getElementById('nextBtn');
+        const idTypeInput = document.getElementById('idType');
+        const previewImg = document.getElementById('preview');
+
+        // --- 1. INITIALIZE ---
+        async function initPage() {
+            const { data: { session } } = await supabase.auth.getSession();
+            if(!session) {
+                window.location.href = "login.html";
+                return;
+            }
+            if(!localStorage.getItem('verify_fullName')) {
+                window.location.href = "v1.html";
+                return;
+            }
+
+            // LOAD EXISTING DATA
+            await loadFromDatabase(session.user.id);
+        }
+
+        // --- 2. LOAD DATA ---
+        async function loadFromDatabase(userId) {
+            try {
+                const { data, error } = await supabase
+                    .from('verification_requests')
+                    .select('id_type, id_image_url')
+                    .eq('user_id', userId)
+                    .order('created_at', { ascending: false })
+                    .limit(1)
+                    .single();
+
+                if (data) {
+                    // Populate ID Type
+                    if(data.id_type) idTypeInput.value = data.id_type;
+                    
+                    // Populate Image Preview
+                    if(data.id_image_url) {
+                        existingIdUrl = data.id_image_url;
+                        previewImg.src = existingIdUrl;
+                        previewImg.style.display = 'block';
+                        
+                        // Save to storage immediately in case they don't change it
+                        localStorage.setItem('verify_idUrl', existingIdUrl);
+                    }
+
+                    checkValidity(); // Enable button if valid
+                }
+            } catch (err) {
+                console.log("No previous data found.");
+            }
+        }
+
+        // --- 3. VALIDATION ---
+        function checkValidity() {
+            const isTypeSelected = idTypeInput.value !== "";
+            // Valid if: New file selected OR Existing URL exists
+            const hasImage = (selectedFile !== null) || (existingIdUrl !== null);
+
+            if (isTypeSelected && hasImage) {
+                nextBtn.disabled = false;
+            } else {
+                nextBtn.disabled = true;
+            }
+        }
+
+        function previewFile() {
+            const fileInput = document.getElementById('idFile');
+
+            if (fileInput.files && fileInput.files[0]) {
+                selectedFile = fileInput.files[0];
+                
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    previewImg.src = e.target.result;
+                    previewImg.style.display = 'block';
+                }
+                reader.readAsDataURL(selectedFile);
+                
+                // Clear existing URL since user picked a new file
+                existingIdUrl = null; 
+            } else {
+                // If canceled and no existing URL
+                if(!existingIdUrl) {
+                    selectedFile = null;
+                    previewImg.style.display = 'none';
+                }
+            }
+            checkValidity(); 
+        }
+
+        // --- 4. UPLOAD OR SKIP ---
+        async function uploadAndNext() {
+            if (nextBtn.disabled) return;
+
+            nextBtn.innerText = "Processing...";
+            nextBtn.disabled = true;
+
+            // Save ID Type immediately
+            localStorage.setItem('verify_idType', idTypeInput.value);
+
+            // CASE A: User selected a NEW file -> Upload it
+            if (selectedFile) {
+                try {
+                    const { data: { user } } = await supabase.auth.getUser();
+                    const fileName = `id_${user.id}_${Date.now()}`;
+                    
+                    const { error: uploadError } = await supabase.storage.from('id_proofs').upload(fileName, selectedFile);
+                    if (uploadError) throw uploadError;
+
+                    const { data: { publicUrl } } = supabase.storage.from('id_proofs').getPublicUrl(fileName);
+                    
+                    localStorage.setItem('verify_idUrl', publicUrl);
+                    window.location.href = "v3.html";
+
+                } catch (err) {
+                    Swal.fire({ icon: 'error', title: 'Upload Failed', text: err.message });
+                    nextBtn.innerText = "Next Step";
+                    nextBtn.disabled = false;
+                }
+            } 
+            // CASE B: User kept the OLD file -> Just proceed
+            else if (existingIdUrl) {
+                // URL is already in localStorage (set during loadFromDatabase or previous session)
+                localStorage.setItem('verify_idUrl', existingIdUrl);
+                window.location.href = "v3.html";
+            }
+        }
+
+        // Run Init
+        initPage();
+    </script>
+</body>
+</html>

@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EcoTrack - Recycle History</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <style>
+        :root {
+            --primary-green: #02451A;
+            --white: #ffffff;
+            --text-dark: #333;
+            --card-shadow: 0 4px 10px rgba(0,0,0,0.05);
+            --bg-color: #f4f7f6;
+            --pending-orange: #f39c12;
+            --completed-green: #27ae60;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Baloo Da 2', cursive; background-color: var(--bg-color); color: var(--text-dark); min-height: 100vh; display: flex; flex-direction: column; align-items: center; }
+        
+        .top-header { background-color: var(--white); padding: 15px 20px; display: flex; align-items: center; box-shadow: 0 2px 10px rgba(0,0,0,0.05); position: sticky; top: 0; z-index: 100; width: 100%; }
+        .back-btn { font-size: 1.2rem; color: var(--text-dark); margin-right: 15px; cursor: pointer; text-decoration: none; }
+        .header-title { font-size: 1.2rem; font-weight: 800; color: var(--primary-green); text-transform: uppercase; }
+        
+        .main-wrapper { width: 100%; max-width: 600px; padding: 20px; }
+
+        /* Filtering Tabs */
+        .filter-tabs {
+            display: flex;
+            background-color: #e0e0e0;
+            padding: 5px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            gap: 5px;
+        }
+        .filter-btn {
+            flex: 1;
+            padding: 8px 0;
+            border: none;
+            background: transparent;
+            font-family: inherit;
+            font-weight: 700;
+            font-size: 0.85rem;
+            color: #666;
+            cursor: pointer;
+            border-radius: 10px;
+            transition: all 0.2s;
+            text-transform: uppercase;
+        }
+        .filter-btn.active {
+            background-color: var(--white);
+            color: var(--primary-green);
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        .history-container { width: 100%; padding-bottom: 100px; }
+
+        .history-card {
+            background-color: var(--white);
+            border-radius: 18px;
+            padding: 15px 20px;
+            margin-bottom: 15px;
+            box-shadow: var(--card-shadow);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-left: 6px solid #ccc;
+            transition: transform 0.2s;
+        }
+
+        /* Status-specific logic */
+        .history-card.is-pending { 
+            border-left-color: var(--pending-orange); 
+            cursor: pointer;
+        }
+        .history-card.is-pending:hover { transform: translateY(-3px); }
+
+        .history-card.is-completed { 
+            border-left-color: var(--completed-green); 
+            cursor: default;
+        }
+
+        .history-info { flex: 1; }
+        .status-badge {
+            font-size: 0.65rem; font-weight: 800; padding: 2px 10px; border-radius: 20px;
+            text-transform: uppercase; display: inline-block; margin-bottom: 8px;
+        }
+        .status-pending { background-color: #fff4e5; color: var(--pending-orange); }
+        .status-completed { background-color: #e8f5e9; color: var(--completed-green); }
+
+        .item-name { font-weight: 800; font-size: 1rem; color: var(--text-dark); }
+        .item-date { font-size: 0.75rem; color: #888; }
+        .item-weight { font-size: 0.85rem; font-weight: 700; color: var(--primary-green); margin-top: 3px; }
+
+        .history-points { text-align: right; }
+        .points-val { font-weight: 800; font-size: 1.3rem; color: var(--primary-green); }
+        .points-label { font-size: 0.7rem; color: #aaa; text-transform: uppercase; }
+
+        .empty-state { text-align: center; color: #999; margin-top: 50px; }
+        .floating-add-btn { position: fixed; bottom: 30px; right: 20px; width: 60px; height: 60px; background-color: var(--primary-green); color: white; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 1.8rem; cursor: pointer; z-index: 999; box-shadow: 0 5px 15px rgba(2, 69, 26, 0.3); }
+    </style>
+</head>
+<body>
+
+    <div class="top-header">
+        <a href="stat.html" class="back-btn"><i class="fa-solid fa-arrow-left"></i></a>
+        <div class="header-title">Recycle History</div>
+    </div>
+
+    <div class="main-wrapper">
+        <div class="filter-tabs">
+            <button class="filter-btn active" onclick="filterData('all', this)">All</button>
+            <button class="filter-btn" onclick="filterData('pending', this)">Pending</button>
+            <button class="filter-btn" onclick="filterData('completed', this)">Completed</button>
+        </div>
+
+        <div class="history-container" id="historyList">
+            <div class="empty-state"><i class="fa-solid fa-spinner fa-spin"></i> Loading...</div>
+        </div>
+    </div>
+
+    <div class="floating-add-btn" onclick="window.location.href='submit_waste.html'">
+        <i class="fa-solid fa-plus"></i>
+    </div>
+<script>
+
+        const supabaseUrl = 'https://mkjtmkrtpgyclavfdirv.supabase.co';
+
+        const supabaseKey = 'sb_publishable_Qp0wsD7oPFqxETL6Eiar8g_Hca-_okH';
+
+        const supabase = window.supabase.createClient(supabaseUrl, supabaseKey);
+
+
+
+        let allLogs = []; // Stores the original data
+
+        let currentUser = null;
+
+
+
+        async function init() {
+
+            const { data: { session } } = await supabase.auth.getSession();
+
+            if (!session) { window.location.href = "login.html"; return; }
+
+            currentUser = session.user;
+
+            fetchRecycleHistory();
+
+        }
+
+
+
+        async function fetchRecycleHistory() {
+
+            const { data: logs, error } = await supabase
+
+                .from('activity_logs')
+
+                .select('*')
+
+                .eq('user_id', currentUser.id)
+
+                .or('mission_title.eq.Manual Waste Submission,activity_type.eq.Recycle,activity_type.eq.Manual Activity')
+
+                .order('created_at', { ascending: false });
+
+
+
+            if (error) {
+
+                document.getElementById('historyList').innerHTML = '<div class="empty-state">Error loading history.</div>';
+
+                return;
+
+            }
+
+
+
+            allLogs = logs || [];
+
+            renderLogs(allLogs);
+
+        }
+
+
+
+        function renderLogs(logsToDisplay) {
+
+            const container = document.getElementById('historyList');
+
+            
+
+            if (logsToDisplay.length === 0) {
+
+                container.innerHTML = `<div class="empty-state"><i class="fa-solid fa-box-open" style="font-size: 3rem; margin-bottom: 10px;"></i><p>No records found for this filter.</p></div>`;
+
+                return;
+
+            }
+
+
+
+            container.innerHTML = '';
+
+            logsToDisplay.forEach(log => {
+
+                // Determine if the card should be clickable (QR is still relevant)
+
+                const clickableStatuses = ['pending', 'on_the_way', 'arrived'];
+
+                const isClickable = clickableStatuses.includes(log.status);
+
+
+
+                // Use 'completed' status if the log status is 'collected' or explicitly 'completed'
+
+                const isCompletedStatus = log.status === 'collected' || log.status === 'completed';
+
+
+
+                // Determine the CSS class for styling
+
+                const cardClass = isClickable ? 'is-pending' : 'is-completed';
+
+
+
+                // Determine the status badge class
+
+                const statusBadgeClass = isCompletedStatus ? 'status-completed' : 'status-pending';
+
+
+
+                const date = new Date(log.created_at).toLocaleDateString();
+
+                
+
+                const card = `
+
+                    <div class="history-card ${cardClass}" 
+
+                         onclick="${isClickable ? `goToQR('${log.id}')` : ''}">
+
+                        <div class="history-info">
+
+                            <div class="status-badge ${statusBadgeClass}">${log.status}</div>
+
+                            <div class="item-name">${log.waste_type || 'Waste Item'}</div>
+
+                            <div class="item-date">${date}</div>
+
+                            <div class="item-weight">${log.weight ? log.weight + ' kg' : 'Weight pending'}</div>
+
+                        </div>
+
+                        <div class="history-points">
+
+                            <div class="points-val">${log.points_earned > 0 ? '+' + log.points_earned : '--'}</div>
+
+                            <div class="points-label">PTS</div>
+
+                        </div>
+
+                    </div>
+
+                `;
+
+                container.innerHTML += card;
+
+            });
+
+        }
+
+
+
+        function filterData(status, btn) {
+
+            // Update Active UI
+
+            document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+
+            btn.classList.add('active');
+
+
+
+            // Filter Logic
+
+            if (status === 'all') {
+
+                renderLogs(allLogs);
+
+            } else {
+
+                // Filter to include all logs that match the status key
+
+                let filtered = [];
+
+                if (status === 'pending') {
+
+                    // Include pending, on_the_way, arrived
+
+                    const pendingStatuses = ['pending', 'on_the_way', 'arrived'];
+
+                    filtered = allLogs.filter(log => pendingStatuses.includes(log.status));
+
+                } else if (status === 'completed') {
+
+                    // Include completed, collected, and any final status
+
+                    const completedStatuses = ['completed', 'collected', 'processed'];
+
+                    filtered = allLogs.filter(log => completedStatuses.includes(log.status));
+
+                } else {
+
+                    filtered = allLogs.filter(log => log.status === status);
+
+                }
+
+
+
+                renderLogs(filtered);
+
+            }
+
+        }
+
+
+
+        function goToQR(logId) {
+
+            localStorage.setItem('last_manual_id', logId);
+
+            window.location.href = "submit_qr.html";
+
+        }
+
+
+
+        init();
+
+    </script>
+</body>
+</html>

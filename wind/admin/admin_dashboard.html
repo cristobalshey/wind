@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>EcoTrack - Admin Dashboard</title>
+
+    
+
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+
+
+    <style>
+
+        :root { 
+
+            --primary-green: #02451A; --accent-green: #00E676; --light-green-bg: #E8F5E9; 
+
+            --sidebar-width: 280px; --text-dark: #333; --text-grey: #777; --white: #ffffff; 
+
+            --bg-color: #f8f9fa; --card-shadow: 0 4px 12px rgba(0,0,0,0.05); --border-color: #e9ecef; 
+
+        }
+
+
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body { font-family: 'Baloo Da 2', cursive; background-color: var(--bg-color); color: var(--text-dark); display: flex; min-height: 100vh; font-size: 18px; }
+
+
+
+        /* Sidebar */
+
+        .sidebar { width: var(--sidebar-width); background-color: var(--white); height: 100vh; position: fixed; left: 0; top: 0; border-right: 1px solid var(--border-color); display: flex; flex-direction: column; padding: 25px 0; z-index: 1000; overflow-y: auto; }
+
+        .sidebar-brand { padding: 0 30px 25px 30px; font-size: 2rem; font-weight: 800; color: var(--primary-green); text-transform: uppercase; display: flex; align-items: center; gap: 12px; }
+
+        .sidebar-logo-img { height: 2.2rem; margin-top: -10px; margin-bottom: 5px; width: auto; display: block; }
+
+        .nav-menu { list-style: none; flex: 1; display: flex; flex-direction: column; }
+
+        .nav-link { display: flex; align-items: center; padding: 15px 30px; color: var(--text-dark); text-decoration: none; font-weight: 600; font-size: 1.1rem; transition: all 0.2s; border-left: 5px solid transparent; }
+
+        .nav-link i { width: 30px; font-size: 1.3rem; margin-right: 12px; color: var(--text-grey); }
+
+        .nav-link:hover, .nav-link.active { background-color: var(--light-green-bg); color: var(--primary-green); border-left-color: var(--primary-green); }
+
+        .nav-link.active i { color: var(--primary-green); }
+
+        .logout-item { margin-top: auto; border-top: 1px solid var(--border-color); padding-top: 15px; }
+
+        .logout-link { color: #d32f2f !important; }
+
+
+
+        /* Main Content */
+
+        .main-content { margin-left: var(--sidebar-width); flex: 1; padding: 30px 40px; }
+
+        .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 40px; }
+
+        .page-title { font-size: 2rem; font-weight: 800; color: var(--text-dark); }
+
+
+
+        /* Notification & Profile */
+
+        .admin-profile { display: flex; align-items: center; gap: 25px; }
+
+        .notif-bell { font-size: 1.5rem; color: var(--text-grey); cursor: pointer; position: relative; }
+
+        .notif-bell::after { content: ''; position: absolute; top: -2px; right: 0; width: 10px; height: 10px; background-color: #d32f2f; border-radius: 50%; border: 2px solid var(--white); }
+
+
+
+        /* Stats Grid - Updated to 5 Columns */
+
+        .stats-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 15px; margin-bottom: 40px; }
+
+        .stat-card { background: var(--white); padding: 25px; border-radius: 15px; box-shadow: var(--card-shadow); border: 1px solid var(--border-color); }
+
+        .stat-label { font-size: 0.85rem; color: var(--text-grey); font-weight: 700; text-transform: uppercase; }
+
+        .stat-value { font-size: 1.6rem; font-weight: 800; color: var(--text-dark); margin-top: 5px; }
+
+
+
+        /* Charts Section */
+
+        .charts-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 25px; margin-bottom: 40px; }
+
+        .chart-card { background: var(--white); padding: 30px; border-radius: 15px; box-shadow: var(--card-shadow); border: 1px solid var(--border-color); height: 450px; display: flex; flex-direction: column; }
+
+        .chart-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+
+        .chart-legend { display: flex; gap: 15px; font-size: 0.75rem; font-weight: 800; }
+
+        .legend-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 5px; }
+
+
+
+        /* Activity Feed */
+
+        .recent-activity { background: var(--white); padding: 30px; border-radius: 15px; box-shadow: var(--card-shadow); border: 1px solid var(--border-color); }
+
+        .activity-item { display: flex; justify-content: space-between; padding: 15px 0; border-bottom: 1px solid #f0f0f0; align-items: center; }
+
+        .activity-user { font-weight: 700; color: var(--primary-green); }
+
+        .activity-tag { font-size: 0.7rem; padding: 2px 8px; border-radius: 4px; font-weight: 800; text-transform: uppercase; margin-left: 5px; }
+
+        .tag-log { background: #e8f5e9; color: #2e7d32; }
+
+        .tag-post { background: #fff3e0; color: #ef6c00; }
+
+        .tag-msg { background: #e3f2fd; color: #1976d2; }
+
+
+
+        /* Responsive adjustments for the grid */
+
+        @media (max-width: 1200px) {
+
+            .stats-grid { grid-template-columns: repeat(3, 1fr); }
+
+            .charts-grid { grid-template-columns: 1fr; }
+
+            .stat-card:nth-child(4), .stat-card:nth-child(5) { grid-column: span 1; }
+
+        }
+
+        @media (max-width: 768px) {
+
+            .stats-grid { grid-template-columns: repeat(2, 1fr); }
+
+            .sidebar { width: 100%; height: auto; position: relative; border-right: none; border-bottom: 1px solid var(--border-color); padding: 15px 0; }
+
+            .main-content { margin-left: 0; padding: 20px; }
+
+            .top-bar { margin-bottom: 20px; }
+
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+
+
+<nav class="sidebar">
+
+    <div class="sidebar-brand"><img src="images/re.png" alt="Logo" class="sidebar-logo-img"> EcoTrack</div>
+
+    <ul class="nav-menu">
+
+        <li class="nav-item"><a href="admin_dashboard.html" class="nav-link active"><i class="fa-solid fa-gauge"></i> Dashboard</a></li>
+
+        <li class="nav-item"><a href="admin_user.html" class="nav-link"><i class="fa-solid fa-users"></i> Users</a></li>
+
+        <li class="nav-item"><a href="admin_moderator.html" class="nav-link"><i class="fa-solid fa-user-shield"></i> Moderators / Staff</a></li>
+
+        <li class="nav-item"><a href="admin_rewards.html" class="nav-link"><i class="fa-solid fa-gift"></i> Reward Redemption</a></li>
+
+        <li class="nav-item"><a href="admin_reports.html" class="nav-link"><i class="fa-solid fa-file-lines"></i> Reports</a></li>
+
+        <li class="nav-item"><a href="admin_projects.html" class="nav-link"><i class="fa-solid fa-diagram-project"></i> Project Creation</a></li>
+
+        <li class="nav-item"><a href="admin_community.html" class="nav-link"><i class="fa-solid fa-comments"></i> Community</a></li>
+
+        <li class="nav-item"><a href="admin_budgets.html" class="nav-link"><i class="fa-solid fa-wallet"></i> Budgets</a></li>
+
+        <li class="nav-item logout-item"><a href="#" onclick="logout()" class="nav-link logout-link"><i class="fa-solid fa-right-from-bracket"></i> Logout</a></li>
+
+    </ul>
+
+</nav>
+
+
+
+<div class="main-content">
+
+    <div class="top-bar">
+
+        <div class="page-title">Management Overview</div>
+
+        <div class="admin-profile">
+
+        </div>
+
+    </div>
+
+
+
+    <div class="stats-grid">
+
+        <div class="stat-card"><span class="stat-label">Verified Residents</span><div class="stat-value" id="stat-verified">0</div></div>
+
+        <div class="stat-card"><span class="stat-label">Waste Verified (kg)</span><div class="stat-value" id="stat-waste">0.0</div></div>
+
+        <div class="stat-card"><span class="stat-label">Points Earned</span><div class="stat-value" id="stat-points">0</div></div>
+
+        <div class="stat-card"><span class="stat-label">Community Posts</span><div class="stat-value" id="stat-posts">0</div></div>
+
+        <div class="stat-card"><span class="stat-label">Moderators</span><div class="stat-value" id="stat-moderators">0</div></div>
+
+    </div>
+
+
+
+    <div class="charts-grid">
+
+        <div class="chart-card">
+
+            <div class="chart-header">
+
+                <h3 style="font-weight: 800;">Participation Trend</h3>
+
+                <div class="chart-legend">
+
+                    <div><span class="legend-dot" style="background:#02451A"></span>Activities</div>
+
+                    <div><span class="legend-dot" style="background:#FFC107"></span>Likes</div>
+
+                    <div><span class="legend-dot" style="background:#007DFE"></span>Messages</div>
+
+                </div>
+
+            </div>
+
+            <div style="flex:1"><canvas id="participationChart"></canvas></div>
+
+        </div>
+
+        <div class="chart-card">
+
+            <h3 style="font-weight: 800; margin-bottom:15px;">Top Lagundi Zones</h3>
+
+            <div style="flex:1"><canvas id="zoneChart"></canvas></div>
+
+        </div>
+
+    </div>
+
+
+
+    <div class="recent-activity">
+
+        <h3 style="font-weight: 800; margin-bottom: 20px;">Live Interaction Feed</h3>
+
+        <div id="liveCombinedFeed">
+
+            <p style="text-align:center; color:#999;">Loading live data...</p>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+
+<script>
+
+    const supabase = window.supabase.createClient('https://mkjtmkrtpgyclavfdirv.supabase.co', 'sb_publishable_Qp0wsD7oPFqxETL6Eiar8g_Hca-_okH');
+
+
+
+    // --- CACHES (Para sa mabilis na pagkuha ng data) ---
+
+    let missionWeightMap = new Map(); 
+
+    let manualWeightMap = new Map();
+
+
+
+    // --- HELPER FUNCTIONS FOR WEIGHT FETCHING ---
+
+    async function fetchMissionWeights(missionIds) {
+
+        const uncachedIds = missionIds.filter(id => id && !missionWeightMap.has(id));
+
+        if (uncachedIds.length === 0) return;
+
+
+
+        const { data } = await supabase
+
+            .from('projects')
+
+            .select('id, target_weight') 
+
+            .in('id', uncachedIds);
+
+
+
+        data?.forEach(project => {
+
+            missionWeightMap.set(project.id, project.target_weight || 0);
+
+        });
+
+    }
+
+
+
+    async function fetchManualWeights(manualRefIds) {
+
+        const uncachedIds = manualRefIds.filter(id => id && !manualWeightMap.has(id));
+
+        if (uncachedIds.length === 0) return;
+
+
+
+        // PAGBABAGO DITO: Kinukuha ang estimated_weight
+
+        const { data } = await supabase
+
+            .from('manual_activities')
+
+            .select('id, estimated_weight') 
+
+            .in('id', uncachedIds)
+
+            // Kukunin ang estimated_weight, basta may value ito at > 0
+
+            .not('estimated_weight', 'is', null) 
+
+            .gt('estimated_weight', 0);
+
+
+
+        data?.forEach(manual => {
+
+            // PAGBABAGO DITO: Ginagamit ang estimated_weight
+
+            manualWeightMap.set(manual.id, manual.estimated_weight || 0);
+
+        });
+
+    }
+
+
+
+    // --- MAIN LOGIC FUNCTIONS ---
+
+
+
+    async function init() {
+
+        const { data: { session } } = await supabase.auth.getSession();
+
+        if (!session) { window.location.href = "login.html"; return; }
+
+
+
+        fetchStats();
+
+        fetchCharts();
+
+        fetchFeed();
+
+    }
+
+
+
+    async function fetchStats() {
+
+        try {
+
+            // 1. Initial Data Fetch
+
+            const [
+
+                { count: resCount },
+
+                { data: logs },
+
+                { data: posts },
+
+                { count: modCount }
+
+            ] = await Promise.all([
+
+                supabase.from('verification_requests').select('*', { count: 'exact', head: true }).eq('status', 'verified'),
+
+                supabase.from('activity_logs').select('points_earned, status, mission_id, manual_ref_id'),
+
+                supabase.from('community_posts').select('id'),
+
+                supabase.from('moderators').select('*', { count: 'exact', head: true })
+
+            ]);
+
+
+
+            // Filter only logs that are successfully collected
+
+            const collectedLogs = logs?.filter(l => l.status === 'collected' || l.status === 'completed');
+
+
+
+            // 2. Collect all IDs for external lookup
+
+            const missionIds = collectedLogs.map(l => l.mission_id).filter(id => id !== null);
+
+            const manualRefIds = collectedLogs.map(l => l.manual_ref_id).filter(id => id !== null);
+
+
+
+            // 3. Fetch all necessary weights (parallel fetch)
+
+            await Promise.all([
+
+                fetchMissionWeights([...new Set(missionIds)]),
+
+                fetchManualWeights([...new Set(manualRefIds)])
+
+            ]);
+
+            
+
+            let totalPoints = 0;
+
+            let totalWasteVerified = 0; // Kukunin ang Total Verified Waste
+
+            
+
+            // 4. Compute Total Points and Total Waste Verified
+
+            logs?.forEach(log => {
+
+                // Calculate Total Points (only earned points)
+
+                totalPoints += (log.points_earned > 0 ? log.points_earned : 0);
+
+
+
+                // Calculate Total Verified Waste (kg)
+
+                if (log.status === 'collected' || log.status === 'completed') {
+
+                    if (log.mission_id) {
+
+                        const missionWeight = missionWeightMap.get(log.mission_id) || 0;
+
+                        totalWasteVerified += missionWeight; // Mula sa projects.target_weight
+
+                    } else if (log.manual_ref_id) {
+
+                        // PAGBABAGO DITO: Kinukuha na ang estimated_weight mula sa map
+
+                        const manualWeight = manualWeightMap.get(log.manual_ref_id) || 0;
+
+                        totalWasteVerified += manualWeight; 
+
+                    }
+
+                }
+
+            });
+
+
+
+            // 5. Update the Admin Dashboard Stat Cards
+
+            document.getElementById('stat-verified').innerText = resCount || 0;
+
+            document.getElementById('stat-points').innerText = totalPoints.toLocaleString();
+
+            document.getElementById('stat-waste').innerText = totalWasteVerified.toFixed(1); 
+
+            document.getElementById('stat-posts').innerText = posts?.length || 0;
+
+            document.getElementById('stat-moderators').innerText = modCount || 0;
+
+
+
+        } catch (err) { console.error("Stats fetch error:", err); }
+
+    }
+
+
+
+    async function fetchCharts() {
+
+        const [
+
+            { data: logs },
+
+            { data: likes },
+
+            { data: messages },
+
+            { data: residents }
+
+        ] = await Promise.all([
+
+            supabase.from('activity_logs').select('created_at'),
+
+            supabase.from('post_likes').select('created_at'),
+
+            supabase.from('direct_messages').select('created_at'),
+
+            supabase.from('verification_requests').select('address').eq('status', 'verified')
+
+        ]);
+
+
+
+        // Line Chart Logic (Sun-Sat)
+
+        const activityCounts = [0, 0, 0, 0, 0, 0, 0], likeCounts = [0, 0, 0, 0, 0, 0, 0], msgCounts = [0, 0, 0, 0, 0, 0, 0];
+
+        logs?.forEach(l => activityCounts[new Date(l.created_at).getDay()]++);
+
+        likes?.forEach(lk => likeCounts[new Date(lk.created_at).getDay()]++);
+
+        messages?.forEach(m => msgCounts[new Date(m.created_at).getDay()]++);
+
+
+
+        new Chart(document.getElementById('participationChart'), {
+
+            type: 'line',
+
+            data: {
+
+                labels: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+
+                datasets: [
+
+                    { label: 'Activities', data: activityCounts, borderColor: '#02451A', tension: 0.4, fill: true, backgroundColor: 'rgba(2,69,26,0.1)' },
+
+                    { label: 'Likes', data: likeCounts, borderColor: '#FFC107', tension: 0.4, borderDash: [5,5] },
+
+                    { label: 'Messages', data: msgCounts, borderColor: '#007DFE', tension: 0.4 }
+
+                ]
+
+            },
+
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+
+        });
+
+
+
+        // Zone Chart Logic (Regex)
+
+        const purokCounts = { "Purok 1": 0, "Purok 2": 0, "Purok 3": 0, "Purok 4": 0, "Purok 5": 0 };
+
+        residents?.forEach(res => {
+
+            const match = (res.address || "").match(/Purok\s*(\d+)/i);
+
+            if (match) purokCounts["Purok " + match[1]]++;
+
+        });
+
+
+
+        new Chart(document.getElementById('zoneChart'), {
+
+            type: 'doughnut',
+
+            data: {
+
+                labels: Object.keys(purokCounts),
+
+                datasets: [{ data: Object.values(purokCounts), backgroundColor: ['#02451A', '#00E676', '#2E7D32', '#66BB6A', '#A5D6A7'] }]
+
+            },
+
+            options: { responsive: true, maintainAspectRatio: false, cutout: '70%' }
+
+        });
+
+    }
+
+
+
+    async function fetchFeed() {
+
+        const [logsRes, postsRes, msgsRes] = await Promise.all([
+
+            supabase.from('activity_logs').select('activity_type, created_at, verification_requests(full_name)').order('created_at', {ascending: false}).limit(5),
+
+            supabase.from('community_posts').select('full_name, created_at').order('created_at', {ascending: false}).limit(3),
+
+            supabase.from('direct_messages').select('sender_name, created_at, message').order('created_at', {ascending: false}).limit(3)
+
+        ]);
+
+
+
+        let combined = [];
+
+        logsRes.data?.forEach(l => combined.push({ user: l.verification_requests?.full_name || 'Resident', text: `performed ${l.activity_type?.toLowerCase() || 'an activity'}`, time: new Date(l.created_at), tag: 'log' }));
+
+        postsRes.data?.forEach(p => combined.push({ user: p.full_name, text: `shared a new post`, time: new Date(p.created_at), tag: 'post' }));
+
+        msgsRes.data?.forEach(m => combined.push({ user: m.sender_name, text: `sent: "${m.message?.substring(0, 15) || ''}..."`, time: new Date(m.created_at), tag: 'msg' }));
+
+
+
+        combined.sort((a,b) => b.time - a.time);
+
+        document.getElementById('liveCombinedFeed').innerHTML = combined.slice(0,8).map(item => `
+
+            <div class="activity-item">
+
+                <div><span class="activity-user">${item.user}</span> ${item.text} <span class="activity-tag tag-${item.tag}">${item.tag}</span></div>
+
+                <div style="color:#999; font-size:0.8rem;">${item.time.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})}</div>
+
+            </div>
+
+        `).join('');
+
+    }
+
+
+
+ async function logout() {
+        const result = await Swal.fire({
+            title: 'Logout?',
+            text: "Are you sure you want to sign out?",
+            icon: 'question',
+            showCancelButton: true,
+            confirmButtonColor: '#02451A',
+            cancelButtonColor: '#d33',
+            confirmButtonText: 'Yes, Logout'
+        });
+
+        if (result.isConfirmed) {
+            await supabase.auth.signOut();
+            window.location.href = "login.html";
+        }
+    }
+
+
+    init();
+
+</script>
+
+</body>
+
+</html>

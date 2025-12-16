@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register - EcoTrack</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <style>
+        :root {
+            --primary-green: #02451A;
+            --input-bg: #f9f9f9;
+            --input-border: #eee;
+            --placeholder-color: #bbbbbb;
+            --error-red: #d32f2f;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Baloo Da 2', cursive;
+            background-color: #ffffff;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+        }
+
+        /* --- Header Section --- */
+        .header-bg {
+            background-color: var(--primary-green);
+            height: 35vh;
+            min-height: 250px;
+            width: 100%;
+            position: relative;
+            display: flex;
+            align-items: center; 
+            padding: 0 30px;
+            transition: height 0.5s ease;
+        }
+
+        .header-text {
+            color: white;
+            font-size: 28px;
+            line-height: 1.1;
+            font-weight: 800;
+            text-transform: uppercase;
+            z-index: 1; 
+            margin-bottom: 40px; 
+            max-width: 60%; 
+            position: relative;
+            transition: font-size 0.3s ease;
+        }
+
+        /* --- Responsive Mascot Image --- */
+        .mascot-img {
+            position: absolute;
+            right: -80px;      
+            top: -5px;    
+            z-index: 0;      
+            height: 340px;   
+            width: auto;
+            transition: all 0.5s ease-in-out;
+        }
+
+        /* --- White Card --- */
+        .card-container {
+            flex: 1;
+            background-color: transparent;
+            margin-top: -50px;
+            padding: 0 20px 40px 20px;
+            position: relative;
+            z-index: 10;
+            display: flex;
+            justify-content: center;
+        }
+
+        .register-card {
+            background-color: white;
+            width: 100%;
+            max-width: 400px;
+            border-radius: 30px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+            padding: 30px 25px;
+            text-align: center;
+        }
+
+        .logo-area img {
+            height: 45px;
+            width: auto;
+            margin-bottom: 5px;
+        }
+
+        .logo-area h2 {
+            color: var(--primary-green);
+            font-size: 26px;
+            font-weight: 800;
+            text-transform: uppercase;
+            margin-bottom: 20px;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        /* --- Inputs --- */
+        .input-group {
+            background-color: white;
+            border: 1px solid var(--input-border);
+            border-radius: 15px;
+            padding: 10px 15px;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.02);
+            transition: border-color 0.2s;
+        }
+
+        .input-group:focus-within { border-color: var(--primary-green); }
+
+        .input-group i.icon-left {
+            color: #aaa;
+            font-size: 16px;
+            width: 25px;
+            text-align: center;
+        }
+
+        .input-group input {
+            border: none;
+            outline: none;
+            background: transparent;
+            flex: 1;
+            font-family: 'Baloo Da 2', cursive;
+            font-size: 14px;
+            font-weight: 600;
+            color: #333;
+            margin-left: 10px;
+            letter-spacing: 0.5px;
+        }
+
+        .input-group input::placeholder {
+            color: var(--placeholder-color);
+            text-transform: uppercase;
+            font-weight: 700;
+            font-size: 11px;
+        }
+
+        .toggle-password {
+            color: #aaa;
+            cursor: pointer;
+            font-size: 14px;
+            margin-left: 8px;
+            transition: color 0.2s;
+        }
+        
+        .toggle-password:hover { color: var(--primary-green); }
+
+        /* --- Password Strength Criteria --- */
+        .password-criteria {
+            text-align: left;
+            margin-bottom: 15px;
+            margin-left: 10px;
+            display: none; 
+            font-size: 12px;
+            font-weight: 600;
+            background-color: #f8fcf9;
+            padding: 10px;
+            border-radius: 10px;
+            border: 1px solid #e0e0e0;
+        }
+
+        .criteria-item {
+            margin-bottom: 4px;
+            display: flex;
+            align-items: center;
+            color: #777;
+            transition: color 0.2s;
+        }
+
+        .criteria-item i { margin-right: 8px; font-size: 10px; }
+        .criteria-item.valid { color: var(--primary-green); }
+        .criteria-item.invalid { color: #aaa; }
+
+        /* --- Terms Checkbox --- */
+        .terms-group {
+            display: flex;
+            align-items: center;
+            margin: 15px 0 20px 5px;
+            text-align: left;
+        }
+
+        .terms-group input[type="checkbox"] {
+            accent-color: var(--primary-green);
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+            margin-right: 10px;
+        }
+
+        .terms-label {
+            font-size: 13px;
+            font-weight: 600;
+            color: #555;
+            line-height: 1.2;
+        }
+
+        .terms-label a {
+            color: var(--primary-green);
+            text-decoration: none;
+            font-weight: 700;
+        }
+
+        .terms-label a:hover { text-decoration: underline; }
+
+        /* --- Buttons --- */
+        .btn-register {
+            width: 100%;
+            background-color: var(--primary-green);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            padding: 15px;
+            font-family: 'Baloo Da 2', cursive;
+            font-size: 16px;
+            font-weight: 800;
+            text-transform: uppercase;
+            cursor: pointer;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+            transition: transform 0.1s, opacity 0.2s;
+            margin-bottom: 20px;
+        }
+
+        .btn-register:active { transform: scale(0.98); }
+
+        .btn-register:disabled {
+            background-color: #ccc;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        .footer-links {
+            font-size: 13px;
+            font-weight: 700;
+            color: #000;
+        }
+
+        .footer-links a {
+            color: var(--primary-green);
+            text-decoration: none;
+        }
+
+        .footer-text-normal { text-transform: none !important; }
+
+        /* --- BREAKPOINTS --- */
+        @media (max-width: 350px) {
+            .header-text { font-size: 24px; }
+            .mascot-img { height: 180px; right: -10px; }
+        }
+        
+        @media (min-width: 768px) {
+            .header-bg { height: 40vh; padding: 0 50px; }
+            .header-text { font-size: 42px; margin-bottom: 0; }
+            .mascot-img { height: 400px; right: 20px; } 
+        }
+
+        @media (min-width: 1200px) {
+            .header-bg { height: 50vh; padding: 0 100px; }
+            .header-text { font-size: 64px; max-width: 50%; }
+            .mascot-img { height: 550px; right: 100px; bottom: -20px; }
+        }
+        
+        /* SweetAlert Custom Font */
+        .swal2-popup {
+            font-family: 'Baloo Da 2', cursive !important;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header-bg">
+        <div class="header-text">
+            CREATE<br>
+            ACCOUNT
+        </div>
+        <img src="images/gamen.png" alt="Mascot" class="mascot-img">
+    </div>
+
+    <div class="card-container">
+        <div class="register-card">
+            
+            <div class="logo-area">
+                <img src="images/re.png" alt="EcoTrack Logo">
+                <h2>REGISTER</h2>
+            </div>
+
+            <form id="registerForm">
+                
+                <div class="input-group">
+                    <i class="fa-solid fa-user icon-left"></i>
+                    <input type="text" id="fullName" placeholder="FULL NAME" required>
+                </div>
+
+                <div class="input-group">
+                    <i class="fa-solid fa-envelope icon-left"></i>
+                    <input type="email" id="email" placeholder="EMAIL" required>
+                </div>
+
+                <div class="input-group">
+                    <i class="fa-solid fa-lock icon-left"></i>
+                    <input type="password" id="regPassword" placeholder="PASSWORD" oninput="checkStrength()" onfocus="showCriteria()" required>
+                    <i class="fa-solid fa-eye-slash toggle-password" onclick="toggleField('regPassword', this)"></i>
+                </div>
+
+                <div id="criteriaBox" class="password-criteria">
+                    <div id="len" class="criteria-item invalid"><i class="fa-solid fa-circle"></i> 8+ Characters</div>
+                    <div id="up" class="criteria-item invalid"><i class="fa-solid fa-circle"></i> Uppercase Letter</div>
+                    <div id="num" class="criteria-item invalid"><i class="fa-solid fa-circle"></i> Number</div>
+                    <div id="spec" class="criteria-item invalid"><i class="fa-solid fa-circle"></i> Special Char (!@#)</div>
+                </div>
+
+                <div class="input-group">
+                    <i class="fa-solid fa-lock icon-left"></i>
+                    <input type="password" id="confirmPassword" placeholder="CONFIRM PASSWORD" required>
+                    <i class="fa-solid fa-eye-slash toggle-password" onclick="toggleField('confirmPassword', this)"></i>
+                </div>
+
+                <div class="terms-group">
+                    <input type="checkbox" id="terms" required>
+                    <label for="terms" class="terms-label">
+                        I have read & agree to the <a href="term.html">Terms</a> & <a href="privacy.html">Privacy Policy</a>
+                    </label>
+                </div>
+
+                <button type="submit" id="submitBtn" class="btn-register" disabled>REGISTER</button>
+            </form>
+
+            <div class="footer-links">
+                <span class="footer-text-normal">Already have an account?</span> 
+                <a href="login.html" class="footer-text-normal">Login</a>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // --- 2. SUPABASE INITIALIZATION ---
+        const supabaseUrl = 'https://mkjtmkrtpgyclavfdirv.supabase.co';
+        const supabaseKey = 'sb_publishable_Qp0wsD7oPFqxETL6Eiar8g_Hca-_okH'; // <--- PASTE YOUR NEW KEY HERE
+        const supabase = window.supabase.createClient(supabaseUrl, supabaseKey);
+
+        let isStrong = false;
+
+        function showCriteria() {
+            document.getElementById('criteriaBox').style.display = 'block';
+        }
+
+        function toggleField(fieldId, iconElement) {
+            const field = document.getElementById(fieldId);
+            if (field.type === "password") {
+                field.type = "text";
+                iconElement.classList.remove('fa-eye-slash');
+                iconElement.classList.add('fa-eye');
+            } else {
+                field.type = "password";
+                iconElement.classList.remove('fa-eye');
+                iconElement.classList.add('fa-eye-slash');
+            }
+        }
+
+        function checkStrength() {
+            const password = document.getElementById('regPassword').value;
+            const submitBtn = document.getElementById('submitBtn');
+
+            const lengthCheck = password.length >= 8;
+            const upperCheck = /[A-Z]/.test(password);
+            const numCheck = /[0-9]/.test(password);
+            const specialCheck = /[!@#$%^&*(),.?":{}|<>]/.test(password);
+
+            updateCriteria('len', lengthCheck);
+            updateCriteria('up', upperCheck);
+            updateCriteria('num', numCheck);
+            updateCriteria('spec', specialCheck);
+
+            if (lengthCheck && upperCheck && numCheck && specialCheck) {
+                isStrong = true;
+                submitBtn.disabled = false;
+            } else {
+                isStrong = false;
+                submitBtn.disabled = true;
+            }
+        }
+
+        function updateCriteria(id, isValid) {
+            const element = document.getElementById(id);
+            const icon = element.querySelector('i');
+
+            if (isValid) {
+                element.classList.remove('invalid');
+                element.classList.add('valid');
+                icon.classList.remove('fa-circle');
+                icon.classList.add('fa-circle-check');
+            } else {
+                element.classList.remove('valid');
+                element.classList.add('invalid');
+                icon.classList.remove('fa-circle-check');
+                icon.classList.add('fa-circle');
+            }
+        }
+
+        // --- 3. HANDLE REGISTRATION ---
+        const registerForm = document.getElementById('registerForm');
+
+        registerForm.addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const termsBox = document.getElementById('terms');
+            const fullName = document.getElementById('fullName').value;
+            const email = document.getElementById('email').value;
+            const pass1 = document.getElementById('regPassword').value;
+            const pass2 = document.getElementById('confirmPassword').value;
+
+            // --- SweetAlert: Password Check ---
+            if(!isStrong) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Weak Password',
+                    text: 'Please make sure your password meets all requirements.',
+                    confirmButtonColor: '#02451A'
+                });
+                return;
+            }
+
+            // --- SweetAlert: Password Mismatch ---
+            if(pass1 !== pass2) {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Mismatch',
+                    text: 'Passwords do not match!',
+                    confirmButtonColor: '#02451A'
+                });
+                return;
+            }
+
+            // --- SweetAlert: Terms ---
+            if(!termsBox.checked) {
+                Swal.fire({
+                    icon: 'info',
+                    title: 'Terms of Service',
+                    text: 'Please agree to the Terms & Privacy Policy to continue.',
+                    confirmButtonColor: '#02451A'
+                });
+                return;
+            }
+
+            const submitBtn = document.getElementById('submitBtn');
+            const originalText = submitBtn.innerText;
+            submitBtn.innerText = "Processing...";
+            submitBtn.disabled = true;
+
+            // Call Supabase
+            const { data, error } = await supabase.auth.signUp({
+                email: email,
+                password: pass1,
+                options: {
+                    data: {
+                        full_name: fullName
+                    }
+                }
+            });
+
+            if (error) {
+                // --- SweetAlert: Database Error ---
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Registration Failed',
+                    text: error.message,
+                    confirmButtonColor: '#d32f2f'
+                });
+                submitBtn.innerText = originalText;
+                submitBtn.disabled = false;
+            } else {
+                // --- SweetAlert: Success ---
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Account Created!',
+                    text: 'Registration Successful. You can now login.',
+                    confirmButtonColor: '#02451A',
+                    confirmButtonText: 'Go to Login'
+                }).then((result) => {
+                    // Redirect only after user clicks "Go to Login"
+                    if (result.isConfirmed) {
+                        window.location.href = "login.html";
+                    }
+                });
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EcoTrack - Manual Verification</title>
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/qrcode/build/qrcode.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        :root { --primary-green: #02451A; --white: #ffffff; --text-dark: #333; }
+        body { font-family: 'Baloo Da 2', cursive; background-color: var(--primary-green); color: var(--white); min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
+        .qr-card { background-color: var(--white); border-radius: 30px; padding: 40px 30px; text-align: center; color: var(--text-dark); width: 100%; max-width: 400px; box-shadow: 0 15px 35px rgba(0,0,0,0.3); }
+        .qr-title { font-size: 1.4rem; font-weight: 800; color: var(--primary-green); text-transform: uppercase; margin-bottom: 15px; letter-spacing: 1px; }
+        .manual-info-box { background-color: #f4f7f6; padding: 20px; border-radius: 20px; margin-bottom: 25px; border: 2px dashed var(--primary-green); }
+        .code-val { font-size: 1.7rem; font-weight: 800; display: block; color: var(--primary-green); letter-spacing: 3px; font-family: monospace; }
+        .material-text { font-size: 1rem; font-weight: 700; color: #555; margin-bottom: 5px; display: block; }
+        .weight-badge { background-color: var(--primary-green); color: white; padding: 4px 15px; border-radius: 10px; font-size: 0.9rem; font-weight: 700; margin-top: 10px; display: inline-block; }
+        .qr-code-box { margin-bottom: 25px; display: flex; justify-content: center; }
+        .done-btn { background-color: var(--primary-green); color: var(--white); width: 100%; padding: 18px; border: none; border-radius: 20px; font-weight: 800; cursor: pointer; text-transform: uppercase; font-size: 1rem; }
+    </style>
+</head>
+<body>
+    <div class="qr-card">
+        <div class="qr-title">Verify Submission</div>
+        <p style="color: #666; font-size: 0.85rem; margin-bottom: 20px;">Present this to the EcoTrack Moderator</p>
+        
+        <div class="manual-info-box">
+            <span class="material-text" id="wasteDisplay">Loading...</span>
+            <span class="code-val" id="codeDisplay">-------</span>
+            <div class="weight-badge" id="weightDisplay">0.0 kg</div>
+        </div>
+
+        <div class="qr-code-box"><canvas id="qrCanvas"></canvas></div>
+        
+        <p style="font-size: 0.7rem; color: #bbb; margin-bottom: 25px; font-family: monospace;">LOG REF: <span id="refId">...</span></p>
+        <button class="done-btn" onclick="window.location.href='submit_history.html'">Done</button>
+    </div>
+
+    <script>
+        const supabaseUrl = 'https://mkjtmkrtpgyclavfdirv.supabase.co';
+        const supabaseKey = 'sb_publishable_Qp0wsD7oPFqxETL6Eiar8g_Hca-_okH';
+        const supabase = window.supabase.createClient(supabaseUrl, supabaseKey);
+
+        async function loadManualQR() {
+            const manualId = localStorage.getItem('last_manual_id');
+            if (!manualId) { window.location.href = "submit_history.html"; return; }
+
+            const { data, error } = await supabase.from('activity_logs').select('*').eq('id', manualId).single();
+
+            if (data) {
+                const parts = data.qr_data.split('|');
+                document.getElementById('wasteDisplay').innerText = data.waste_type;
+                document.getElementById('codeDisplay').innerText = parts[3] || 'MANUAL';
+                document.getElementById('weightDisplay').innerText = data.weight + ' kg';
+                document.getElementById('refId').innerText = data.id;
+
+                QRCode.toCanvas(document.getElementById('qrCanvas'), data.qr_data, { 
+                    width: 210, margin: 2, color: { dark: "#02451A", light: "#ffffff" } 
+                });
+            }
+        }
+        loadManualQR();
+    </script>
+</body>
+</html>

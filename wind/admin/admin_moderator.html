@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EcoTrack - Moderator Management</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <style>
+        :root { --primary-green: #02451A; --accent-green: #00E676; --light-green-bg: #E8F5E9; --sidebar-width: 280px; --text-dark: #333; --text-grey: #777; --white: #ffffff; --bg-color: #f8f9fa; --card-shadow: 0 4px 12px rgba(0,0,0,0.05); --border-color: #e9ecef; --danger-red: #d32f2f; --warning-orange: #ff9800; --role-blue: #2196F3; }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Baloo Da 2', cursive; background-color: var(--bg-color); color: var(--text-dark); display: flex; min-height: 100vh; font-size: 18px; }
+
+        /* Sidebar */
+        .sidebar { width: var(--sidebar-width); background-color: var(--white); height: 100vh; position: fixed; left: 0; top: 0; border-right: 1px solid var(--border-color); display: flex; flex-direction: column; padding: 25px 0; z-index: 100; overflow-y: auto; }
+        .sidebar-brand { padding: 0 30px 25px 30px; font-size: 2rem; font-weight: 800; color: var(--primary-green); text-transform: uppercase; display: flex; align-items: center; gap: 12px; }
+        .sidebar-logo-img { height: 2.2rem; margin-top: -10px; margin-bottom: 5px; width: auto; display: block; }
+        .nav-menu { list-style: none; flex: 1; display: flex; flex-direction: column; }
+        .nav-link { display: flex; align-items: center; padding: 15px 30px; color: var(--text-dark); text-decoration: none; font-weight: 600; font-size: 1.1rem; transition: all 0.2s; border-left: 5px solid transparent; }
+        .nav-link i { width: 30px; font-size: 1.3rem; margin-right: 12px; color: var(--text-grey); }
+        .nav-link:hover { background-color: var(--light-green-bg); color: var(--primary-green); }
+        .nav-link.active { background-color: var(--light-green-bg); color: var(--primary-green); border-left-color: var(--primary-green); }
+        .nav-link.active i { color: var(--primary-green); }
+        .logout-item { margin-top: auto; border-top: 1px solid var(--border-color); padding-top: 15px; }
+        .logout-link { color: #d32f2f !important; }
+
+        .main-content { margin-left: var(--sidebar-width); flex: 1; padding: 30px 40px; overflow-x: hidden; }
+        .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+        .page-title { font-size: 2rem; font-weight: 800; color: var(--text-dark); }
+        .admin-avatar { width: 50px; height: 50px; border-radius: 50%; object-fit: cover; }
+
+        .management-card { background: var(--white); border-radius: 15px; box-shadow: var(--card-shadow); border: 1px solid var(--border-color); overflow: hidden; }
+        .toolbar { padding: 20px 25px; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px; }
+        .search-box { display: flex; align-items: center; background: #f1f3f5; padding: 8px 15px; border-radius: 20px; width: 300px; }
+        .search-box input { border: none; background: transparent; outline: none; width: 100%; font-family: inherit; margin-left: 10px; }
+        .btn-add-mod { background-color: var(--primary-green); color: white; border: none; padding: 10px 20px; border-radius: 10px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 8px; font-family: inherit; }
+
+        .residents-table { width: 100%; border-collapse: collapse; min-width: 800px; }
+        .residents-table th { text-align: left; padding: 15px 25px; background-color: #f8f9fa; color: var(--text-grey); font-weight: 700; font-size: 0.9rem; text-transform: uppercase; }
+        .residents-table td { padding: 20px 25px; border-bottom: 1px solid #f0f0f0; }
+
+        .status-badge { padding: 5px 12px; border-radius: 20px; font-size: 0.85rem; font-weight: 700; text-transform: uppercase; display: inline-block; }
+        .status-active { background-color: #E8F5E9; color: #2E7D32; }
+        .role-badge { background-color: #E3F2FD; color: var(--role-blue); padding: 4px 10px; border-radius: 6px; font-size: 0.8rem; font-weight: 600; }
+
+        /* Modal Styles */
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); display: flex; justify-content: center; align-items: center; z-index: 1000; opacity: 0; pointer-events: none; transition: opacity 0.3s; }
+        .modal-overlay.active { opacity: 1; pointer-events: auto; }
+        .user-modal { background: var(--white); border-radius: 20px; width: 90%; max-width: 500px; max-height: 85vh; display: flex; flex-direction: column; box-shadow: 0 10px 30px rgba(0,0,0,0.2); transform: scale(0.9); transition: transform 0.3s; overflow: hidden; }
+        .modal-overlay.active .user-modal { transform: scale(1); }
+        .modal-header { padding: 20px 30px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); flex-shrink: 0; }
+        .modal-body { padding: 25px 30px; overflow-y: auto; flex: 1; }
+        
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; font-size: 0.9rem; font-weight: 600; margin-bottom: 5px; }
+        .form-group input, .form-group select { width: 100%; padding: 10px; border: 1px solid var(--border-color); border-radius: 8px; font-family: inherit; font-size: 1rem; outline: none; }
+
+        .password-wrapper { position: relative; display: flex; align-items: center; }
+        .password-wrapper input { padding-right: 40px; }
+        .toggle-eye { position: absolute; right: 12px; cursor: pointer; color: var(--text-grey); font-size: 1rem; }
+
+        .security-check { background-color: #FFF3E0; padding: 15px; border-radius: 10px; border: 1px solid #FFE0B2; margin-top: 15px; }
+        .security-check label { color: var(--primary-green); font-weight: 800; }
+
+        .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+        .btn-cancel { background: none; border: 1px solid var(--border-color); padding: 10px 20px; border-radius: 8px; cursor: pointer; font-family: inherit; }
+        .btn-save { background: var(--primary-green); color: white; border: none; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-family: inherit; font-weight: 700; }
+
+        .btn-action { border:none; background:none; cursor:pointer; font-size: 1.1rem; margin-right: 10px; }
+        .btn-edit { color: var(--role-blue); }
+        .btn-delete { color: var(--danger-red); }
+
+        @media (max-width: 768px) { .sidebar { width: 0; padding: 0; } .main-content { margin-left: 0; padding: 20px; } }
+    </style>
+</head>
+<body>
+
+<nav class="sidebar">
+    <div class="sidebar-brand"><img src="images/re.png" alt="Logo" class="sidebar-logo-img">EcoTrack</div>
+    <ul class="nav-menu">
+        <li class="nav-item"><a href="admin_dashboard.html" class="nav-link"><i class="fa-solid fa-gauge"></i> Dashboard</a></li>
+        <li class="nav-item"><a href="admin_user.html" class="nav-link"><i class="fa-solid fa-users"></i> Users</a></li>
+        <li class="nav-item"><a href="admin_moderator.html" class="nav-link active"><i class="fa-solid fa-user-shield"></i> Moderators / Staff</a></li>
+        <li class="nav-item"><a href="admin_rewards.html" class="nav-link"><i class="fa-solid fa-gift"></i> Reward Redemption</a></li>
+        <li class="nav-item"><a href="admin_reports.html" class="nav-link"><i class="fa-solid fa-file-lines"></i> Reports</a></li>
+        <li class="nav-item"><a href="admin_projects.html" class="nav-link"><i class="fa-solid fa-diagram-project"></i> Project Creation</a></li>
+        <li class="nav-item"><a href="admin_community.html" class="nav-link"><i class="fa-solid fa-comments"></i> Community</a></li>
+        <li class="nav-item"><a href="admin_budgets.html" class="nav-link"><i class="fa-solid fa-wallet"></i> Budgets</a></li>
+        <li class="nav-item logout-item"><a href="login.html" class="nav-link logout-link"><i class="fa-solid fa-right-from-bracket"></i> Logout</a></li>
+    </ul>
+</nav>
+
+<div class="main-content">
+    <div class="top-bar">
+        <div class="page-title">Moderator Management</div>
+    </div>
+
+    <div class="management-card">
+        <div class="toolbar">
+            <div class="search-box"><i class="fa-solid fa-search"></i><input type="text" id="searchInput" placeholder="Search moderator..." onkeyup="searchTable()"></div>
+            <button class="btn-add-mod" onclick="openAddModal()"><i class="fa-solid fa-plus"></i> Add Moderator</button>
+        </div>
+        <div class="table-container">
+            <table class="residents-table" id="modTable">
+                <thead><tr><th>Moderator</th><th>Role</th><th>Assigned Area</th><th>Status</th><th>Actions</th></tr></thead>
+                <tbody id="moderatorTableBody"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="modal-overlay" id="modModal">
+    <div class="user-modal">
+        <div class="modal-header"><div class="modal-title" id="modalTitle">Add Moderator</div><i class="fa-solid fa-xmark close-modal" onclick="closeModal()"></i></div>
+        <div class="modal-body">
+            <form class="modal-form" id="modForm">
+                <input type="hidden" id="editModId">
+                <div class="form-group"><label>Full Name</label><input type="text" id="modName" required></div>
+                <div class="form-group"><label>Email Address</label><input type="email" id="modEmail" required></div>
+                
+                <div class="form-group" id="passGroup">
+                    <label>New Account Password</label>
+                    <div class="password-wrapper">
+                        <input type="password" id="modPass" minlength="6" placeholder="Min 6 characters">
+                        <i class="fa-solid fa-eye-slash toggle-eye" onclick="togglePass('modPass', this)"></i>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Role</label>
+                    <select id="modRole">
+                        <option value="Verification Lead">Verification Lead</option>
+                        <option value="Waste Collector">Waste Collector</option>
+                    </select>
+                </div>
+                <div class="form-group"><label>Assigned Area</label><input type="text" id="modArea" required></div>
+                
+                <div class="security-check">
+                    <label><i class="fa-solid fa-shield-halved"></i> Admin Authorization Key</label>
+                    <div class="password-wrapper" style="margin-top: 5px;">
+                        <input type="password" id="adminPassConfirm" required placeholder="Enter Security Key">
+                        <i class="fa-solid fa-eye-slash toggle-eye" onclick="togglePass('adminPassConfirm', this)"></i>
+                    </div>
+                </div>
+
+                <div class="modal-actions">
+                    <button type="button" class="btn-cancel" onclick="closeModal()">Cancel</button>
+                    <button type="submit" class="btn-save" id="saveBtn">Verify & Create</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+<script>
+    const supabase = window.supabase.createClient('https://mkjtmkrtpgyclavfdirv.supabase.co', 'sb_publishable_Qp0wsD7oPFqxETL6Eiar8g_Hca-_okH');
+    let isEditMode = false;
+    let moderatorsList = [];
+
+    function togglePass(id, icon) {
+        const input = document.getElementById(id);
+        if (input.type === "password") {
+            input.type = "text";
+            icon.classList.replace('fa-eye-slash', 'fa-eye');
+        } else {
+            input.type = "password";
+            icon.classList.replace('fa-eye', 'fa-eye-slash');
+        }
+    }
+
+    // Function to render the table based on a given list
+    function renderModerators(list) {
+        const tbody = document.getElementById('moderatorTableBody');
+        tbody.innerHTML = list.map(m => `
+            <tr>
+                <td><div class="user-info"><h4>${m.full_name}</h4><span>${m.email}</span></div></td>
+                <td><span class="role-badge">${m.role}</span></td>
+                <td>${m.assigned_area}</td>
+                <td><span class="status-badge status-active">${m.status}</span></td>
+                <td>
+                    <button class="btn-action btn-edit" onclick="openEditModal('${m.id}')"><i class="fa-solid fa-pen"></i></button>
+                    <button class="btn-action btn-delete" onclick="deleteMod('${m.id}', '${m.full_name}')"><i class="fa-solid fa-trash"></i></button>
+                </td>
+            </tr>
+        `).join('');
+    }
+
+    async function fetchModerators() {
+        const { data, error } = await supabase.from('moderators').select('*').order('created_at', { ascending: false });
+        if (error) {
+            console.error("Error fetching moderators:", error);
+            return;
+        }
+        moderatorsList = data;
+        renderModerators(moderatorsList); // Gamitin ang bagong render function
+    }
+
+    // 🌟 BAGONG SEARCH FUNCTION 🌟
+    function searchTable() {
+        const input = document.getElementById('searchInput');
+        const filter = input.value.toUpperCase();
+        
+        // I-filter ang moderatorsList
+        const filteredList = moderatorsList.filter(m => {
+            // I-check ang Full Name, Email, Role, at Assigned Area
+            return m.full_name.toUpperCase().includes(filter) ||
+                   m.email.toUpperCase().includes(filter) ||
+                   m.role.toUpperCase().includes(filter) ||
+                   m.assigned_area.toUpperCase().includes(filter);
+        });
+
+        // I-render ang filtered results
+        renderModerators(filteredList);
+    }
+
+    document.getElementById('modForm').onsubmit = async (e) => {
+        e.preventDefault();
+        const inputKey = document.getElementById('adminPassConfirm').value.trim();
+        const saveBtn = document.getElementById('saveBtn');
+
+        saveBtn.disabled = true;
+        saveBtn.innerText = "Authorizing...";
+
+        try {
+            // 1. Verify Security Key
+            const { data: keyData, error: keyError } = await supabase.from('admin_security_keys').select('key_code').eq('key_code', inputKey);
+            if (keyError || !keyData || keyData.length === 0) {
+                Swal.fire({ icon: 'error', title: 'Unauthorized', text: 'Invalid Admin Security Key!' });
+                saveBtn.disabled = false; saveBtn.innerText = isEditMode ? "Update Moderator" : "Verify & Create";
+                return;
+            }
+
+            const fullName = document.getElementById('modName').value;
+            const email = document.getElementById('modEmail').value;
+            const role = document.getElementById('modRole').value;
+            const area = document.getElementById('modArea').value;
+
+            if (isEditMode) {
+                // Update Logic
+                const modId = document.getElementById('editModId').value;
+                const { error: upError } = await supabase.from('moderators').update({
+                    full_name: fullName, email: email, role: role, assigned_area: area
+                }).eq('id', modId);
+                if (upError) throw upError;
+                Swal.fire('Updated!', 'Moderator info has been updated.', 'success');
+            } else {
+                // Create Logic
+                const password = document.getElementById('modPass').value;
+                const { data: authData, error: authError } = await supabase.auth.signUp({
+                    email, password, options: { data: { full_name: fullName, role: 'moderator' } }
+                });
+                if (authError) throw authError;
+
+                const { error: dbError } = await supabase.from('moderators').insert([{
+                    user_id: authData.user.id, full_name: fullName, email, role, assigned_area: area
+                }]);
+                if (dbError) throw dbError;
+                Swal.fire('Success!', 'Moderator account created.', 'success');
+            }
+
+            closeModal();
+            await fetchModerators(); // Refresh the data and the display
+
+        } catch (err) {
+            Swal.fire('Error', err.message, 'error');
+        } finally {
+            saveBtn.disabled = false;
+            saveBtn.innerText = isEditMode ? "Update Moderator" : "Verify & Create";
+        }
+    };
+
+    function openAddModal() {
+        isEditMode = false;
+        document.getElementById('modalTitle').innerText = "Add Moderator";
+        document.getElementById('saveBtn').innerText = "Verify & Create";
+        document.getElementById('passGroup').style.display = "block";
+        document.getElementById('modPass').required = true;
+        document.getElementById('modForm').reset();
+        document.getElementById('modModal').classList.add('active');
+        document.getElementById('adminPassConfirm').value = ""; // Clear security key
+    }
+
+    function openEditModal(id) {
+        isEditMode = true;
+        const m = moderatorsList.find(item => item.id === id);
+        if (!m) return;
+
+        document.getElementById('modalTitle').innerText = "Edit Moderator";
+        document.getElementById('saveBtn').innerText = "Update Moderator";
+        document.getElementById('passGroup').style.display = "none"; // Hide password field during edit
+        document.getElementById('modPass').required = false;
+        
+        document.getElementById('editModId').value = m.id;
+        document.getElementById('modName').value = m.full_name;
+        document.getElementById('modEmail').value = m.email;
+        document.getElementById('modRole').value = m.role;
+        document.getElementById('modArea').value = m.assigned_area;
+        document.getElementById('adminPassConfirm').value = ""; // Clear security key
+
+        document.getElementById('modModal').classList.add('active');
+    }
+
+    async function deleteMod(id, name) {
+        const { value: key } = await Swal.fire({
+            title: `Remove ${name}?`,
+            text: "Input Admin Security Key to confirm deletion:",
+            input: 'password',
+            inputPlaceholder: 'Enter Security Key',
+            showCancelButton: true,
+            confirmButtonColor: '#d32f2f',
+            confirmButtonText: 'Yes, delete it'
+        });
+
+        if (key) {
+            const { data: keyData } = await supabase.from('admin_security_keys').select('key_code').eq('key_code', key);
+            if (keyData && keyData.length > 0) {
+                // Find the user_id to delete from auth
+                const modToDelete = moderatorsList.find(m => m.id === id);
+                if (modToDelete) {
+                    // Step 1: Delete from the moderators table
+                    const { error: dbError } = await supabase.from('moderators').delete().eq('id', id);
+
+                    if (!dbError) {
+                        // Step 2: Delete from the auth table (Requires service key access, but for client-side, we assume a corresponding RLS/trigger handles this, or just proceed with DB removal)
+                        // Note: Deleting a user via client-side Auth API usually requires the user's session, which an admin won't have for the moderator. We rely on the DB delete here, or a separate Admin API call if available.
+                        
+                        Swal.fire('Deleted!', 'Moderator has been removed.', 'success');
+                        fetchModerators(); // Refresh the data and the display
+                    } else {
+                        Swal.fire('Error deleting record', dbError.message, 'error');
+                    }
+                }
+            } else {
+                Swal.fire('Denied', 'Invalid Security Key', 'error');
+            }
+        }
+    }
+
+    function closeModal() { document.getElementById('modModal').classList.remove('active'); }
+     async function logout() {
+        const result = await Swal.fire({
+            title: 'Logout?',
+            text: "Are you sure you want to sign out?",
+            icon: 'question',
+            showCancelButton: true,
+            confirmButtonColor: '#02451A',
+            cancelButtonColor: '#d33',
+            confirmButtonText: 'Yes, Logout'
+        });
+
+        if (result.isConfirmed) {
+            await supabase.auth.signOut();
+            window.location.href = "login.html";
+        }
+    }
+    fetchModerators();
+</script>
+</body>
+</html>

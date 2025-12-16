@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EcoTrack - Playing Quiz</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <style>
+        :root { 
+            --primary-green: #02451A; 
+            --light-green-bg: #E8F5E9; 
+            --white: #ffffff; 
+            --text-dark: #333; 
+            --correct-green: #4CAF50; 
+            --wrong-red: #F44336; 
+            --accent-yellow: #FFD700; 
+            --selected-blue: #1E90FF; /* New color for selected state */
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Baloo Da 2', cursive; background-color: #f4f7f6; color: var(--text-dark); min-height: 100vh; display: flex; flex-direction: column; }
+        
+        .top-header { background-color: var(--white); padding: 15px 20px; display: flex; align-items: center; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+        .back-btn { font-size: 1.2rem; color: var(--text-dark); margin-right: 15px; cursor: pointer; text-decoration: none; }
+        .header-title { font-size: 1.2rem; font-weight: 800; color: var(--primary-green); text-transform: uppercase; }
+        
+        .quiz-container { flex: 1; padding: 20px; max-width: 600px; margin: 0 auto; width: 100%; display: flex; flex-direction: column; }
+        .progress-wrapper { margin-bottom: 30px; }
+        .progress-info { display: flex; justify-content: space-between; font-size: 0.9rem; font-weight: 700; color: #666; margin-bottom: 8px; }
+        .progress-bar-bg { width: 100%; height: 10px; background-color: #ddd; border-radius: 5px; overflow: hidden; }
+        .progress-bar-fill { height: 100%; background-color: var(--primary-green); width: 0%; transition: width 0.3s ease; }
+        
+        .question-box { background-color: var(--white); border-radius: 20px; padding: 30px 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); text-align: center; margin-bottom: 25px; flex: 1; display: flex; flex-direction: column; justify-content: center; }
+        .question-text { font-size: 1.3rem; font-weight: 800; color: var(--text-dark); line-height: 1.4; }
+        
+        .options-grid { display: grid; gap: 15px; margin-bottom: 20px; }
+        .option-btn { 
+            background-color: var(--white); 
+            border: 2px solid #eee; 
+            border-radius: 15px; 
+            padding: 15px; 
+            font-family: 'Baloo Da 2', cursive; 
+            font-size: 1rem; 
+            font-weight: 600; 
+            color: var(--text-dark); 
+            cursor: pointer; 
+            transition: all 0.2s; 
+            text-align: left; 
+        }
+        .option-btn:hover { border-color: var(--selected-blue); }
+        
+        /* --- NEW/MODIFIED STYLES --- */
+        .option-btn.selected {
+            border-color: var(--selected-blue); 
+            background-color: var(--selected-blue); 
+            color: var(--white); 
+            font-weight: 800;
+            box-shadow: 0 4px 8px rgba(30, 144, 255, 0.3);
+        }
+
+        /* I-keep ang Correct at Wrong styling para sa Result Review (if needed later) */
+        .option-btn.correct { background-color: var(--correct-green); color: white; border-color: var(--correct-green); }
+        .option-btn.wrong { background-color: var(--wrong-red); color: white; border-color: var(--wrong-red); }
+        
+        /* Tanggalin ang immediate disabling sa options-grid */
+        /* .options-grid.disabled .option-btn { pointer-events: none; opacity: 0.7; } */ 
+        
+        /* -------------------------- */
+        
+        .next-btn { background-color: var(--primary-green); color: white; border: none; padding: 15px; border-radius: 15px; font-family: 'Baloo Da 2', cursive; font-size: 1.1rem; font-weight: 800; width: 100%; cursor: pointer; display: none; box-shadow: 0 4px 10px rgba(0,0,0,0.2); }
+        
+        .result-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); display: flex; justify-content: center; align-items: center; z-index: 1000; display: none; }
+        .result-card { background: white; padding: 40px 30px; border-radius: 25px; text-align: center; width: 90%; max-width: 400px; box-shadow: 0 10px 30px rgba(0,0,0,0.3); animation: popUp 0.3s ease; }
+        @keyframes popUp { from { transform: scale(0.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+        .trophy-icon { font-size: 4rem; color: var(--accent-yellow); margin-bottom: 15px; }
+        .result-score { font-size: 2.5rem; font-weight: 800; color: var(--primary-green); margin: 10px 0; }
+        .result-text { color: #666; margin-bottom: 25px; }
+        .home-btn { background-color: var(--primary-green); color: white; text-decoration: none; padding: 12px 30px; border-radius: 25px; font-weight: 700; display: inline-block; }
+    </style>
+</head>
+<body>
+
+    <div class="top-header">
+        <a href="quiz.html" class="back-btn"><i class="fa-solid fa-arrow-left"></i></a>
+        <div class="header-title" id="quizTitleHeader">Loading...</div>
+    </div>
+
+    <div class="quiz-container">
+        
+        <div class="progress-wrapper">
+            <div class="progress-info">
+                <span>Question <span id="current-q">1</span>/<span id="total-q">--</span></span>
+                <span>Score: <span id="current-score">0</span></span> 
+            </div>
+            <div class="progress-bar-bg">
+                <div class="progress-bar-fill" id="progress-fill"></div>
+            </div>
+        </div>
+
+        <div class="question-box">
+            <div class="question-text" id="question-text">
+                <i class="fa-solid fa-spinner fa-spin"></i> Loading...
+            </div>
+        </div>
+
+        <div class="options-grid" id="options-grid"></div>
+
+        <button class="next-btn" id="next-btn" onclick="nextQuestion()">Next Question</button>
+
+    </div>
+
+    <div class="result-overlay" id="result-modal">
+        <div class="result-card">
+            <i class="fa-solid fa-trophy trophy-icon"></i>
+            <h2>Quiz Complete!</h2>
+            <div class="result-score" id="final-score">0</div>
+            <p class="result-text">Total Points Earned: <span id="earned-points" style="font-weight:bold; color:var(--primary-green);">0</span></p>
+            <a href="quiz_history.html" class="home-btn">View History</a>
+        </div>
+    </div>
+
+    <script>
+        // --- CONFIGURATION ---
+        const supabaseUrl = 'https://mkjtmkrtpgyclavfdirv.supabase.co';
+        const supabaseKey = 'sb_publishable_Qp0wsD7oPFqxETL6Eiar8g_Hca-_okH';
+        const supabase = window.supabase.createClient(supabaseUrl, supabaseKey);
+
+        let currentUser = null;
+        let currentQuizId = localStorage.getItem('currentQuizId');
+        
+        // Quiz State
+        let questions = [];
+        let currentQuestionIndex = 0;
+        let score = 0; // Gagamitin na lang sa finishQuiz
+        let pointsPerQuestion = 0;
+        let quizTitle = "";
+        
+        // I-store ang user answers (Text value ng napiling option)
+        let userAnswers = {}; 
+
+        // Elements
+        const questionText = document.getElementById('question-text');
+        const optionsGrid = document.getElementById('options-grid');
+        const nextBtn = document.getElementById('next-btn');
+        const currentQEl = document.getElementById('current-q');
+        const totalQEl = document.getElementById('total-q');
+        const scoreEl = document.getElementById('current-score');
+        const progressFill = document.getElementById('progress-fill');
+        const resultModal = document.getElementById('result-modal');
+        const finalScoreEl = document.getElementById('final-score');
+        const earnedPointsEl = document.getElementById('earned-points');
+
+        // --- 1. Init & Auth ---
+        async function initPage() {
+            const { data: { session } } = await supabase.auth.getSession();
+            if (!session) { window.location.href = "login.html"; return; }
+            currentUser = session.user;
+
+            if (!currentQuizId) {
+                alert("No quiz selected.");
+                window.location.href = "quiz.html";
+                return;
+            }
+
+            fetchQuizData();
+        }
+
+        // --- 2. Fetch Quiz Data ---
+        async function fetchQuizData() {
+            const { data, error } = await supabase
+                .from('projects')
+                .select('*')
+                .eq('id', currentQuizId)
+                .single();
+
+            if (error || !data) {
+                console.error("Error loading quiz:", error);
+                alert("Error loading quiz.");
+                window.location.href = "quiz.html";
+                return;
+            }
+
+            // Set Data
+            quizTitle = data.title;
+            document.getElementById('quizTitleHeader').innerText = quizTitle;
+            
+            questions = data.quiz_data || []; 
+            pointsPerQuestion = data.points_per_question || 10; 
+
+            totalQEl.innerText = questions.length;
+
+            if(questions.length > 0) {
+                loadQuestion();
+            } else {
+                questionText.innerText = "This quiz has no questions.";
+            }
+        }
+
+        // --- 3. Game Logic ---
+        function loadQuestion() {
+            // Reset UI
+            nextBtn.style.display = 'none';
+            optionsGrid.innerHTML = '';
+            // Tiyakin na hindi ito naka-disable
+            optionsGrid.classList.remove('disabled'); 
+
+            // Update Progress
+            currentQEl.innerText = currentQuestionIndex + 1;
+            // Progress is based on completed questions (index)
+            const progressPercent = ((currentQuestionIndex) / questions.length) * 100; 
+            progressFill.style.width = `${progressPercent}%`;
+
+            // Get Current Data
+            const currentData = questions[currentQuestionIndex];
+            questionText.innerText = currentData.question;
+
+            // Kunin ang naunang sagot (kung mayroon)
+            const previousAnswerText = userAnswers[`q${currentQuestionIndex + 1}`];
+
+            // Generate Buttons
+            const options = currentData.options;
+            Object.keys(options).forEach(key => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn';
+                btn.innerText = options[key]; // Display text
+                btn.dataset.optionKey = key; 
+                btn.dataset.optionText = options[key]; 
+                
+                // I-highlight ang naunang napiling sagot
+                if (options[key] === previousAnswerText) {
+                    btn.classList.add('selected');
+                    // Siguraduhin na visible ang Next button kung may sagot na
+                    nextBtn.style.display = 'block';
+                }
+                
+                // Ipasa ang napiling button at text
+                btn.onclick = () => selectOption(btn, options[key]);
+                optionsGrid.appendChild(btn);
+            });
+        }
+
+        function selectOption(selectedBtn, selectedText) {
+            // 1. Tanggalin ang 'selected' class sa lahat ng buttons
+            const buttons = optionsGrid.querySelectorAll('.option-btn');
+            buttons.forEach(btn => {
+                btn.classList.remove('selected');
+            });
+
+            // 2. I-highlight ang napiling button
+            selectedBtn.classList.add('selected');
+            
+            // 3. Track User Answer (I-overwrite ang sagot)
+            userAnswers[`q${currentQuestionIndex + 1}`] = selectedText; 
+
+            // 4. Ipakita ang Next Button
+            nextBtn.style.display = 'block';
+            
+            if (currentQuestionIndex === questions.length - 1) {
+                nextBtn.innerText = "Finish Quiz";
+            }
+        }
+
+        function nextQuestion() {
+            // Check kung may sagot bago mag-next
+            if (!userAnswers[`q${currentQuestionIndex + 1}`]) {
+                alert("Please select an answer before proceeding.");
+                return;
+            }
+            
+            currentQuestionIndex++;
+
+            if (currentQuestionIndex < questions.length) {
+                loadQuestion();
+            } else {
+                finishQuiz();
+            }
+        }
+
+        // --- 4. Finish & Save (THE CRITICAL UPDATE) ---
+        async function finishQuiz() {
+            // *** NEW LOGIC: Calculate final score based on stored answers ***
+            let finalScore = 0;
+            for(let i = 0; i < questions.length; i++) {
+                const qData = questions[i];
+                const questionKey = `q${i + 1}`;
+                const userAnswerText = userAnswers[questionKey];
+                
+                // Hanapin ang tamang text ng sagot gamit ang correct key
+                const correctAnswerKey = qData.answer;
+                // Gamitin ang optional chaining kung sakaling walang data sa options
+                const correctAnswerText = qData.options ? qData.options[correctAnswerKey] : null; 
+
+                if (userAnswerText === correctAnswerText) {
+                    finalScore++;
+                }
+            }
+            score = finalScore; // I-update ang global score variable
+            scoreEl.innerText = score; // I-update ang score sa UI (optional)
+            // *** END NEW LOGIC ***
+
+            // Calculate Points and Status
+            const totalPoints = score * pointsPerQuestion;
+            const percentage = questions.length > 0 ? (score / questions.length) : 0;
+            const finalStatus = percentage >= 0.5 ? 'passed' : 'failed'; 
+            
+            // Ensure progress bar completes immediately
+            progressFill.style.width = '100%';
+            
+            // --- 1. SAVE TO activity_logs (Must happen FIRST to get the log ID) ---
+            const { data: activityLog, error: logError } = await supabase
+                .from('activity_logs')
+                .insert({
+                    user_id: currentUser.id,
+                    activity_type: 'Quiz',
+                    mission_id: currentQuizId,
+                    mission_title: quizTitle,
+                    points_earned: totalPoints,
+                    status: finalStatus, 
+                    created_at: new Date()
+                })
+                .select('id') 
+                .single();
+
+            if (logError) {
+                console.error("FATAL ERROR: Failed to save activity log:", logError);
+                alert("Error saving your quiz history. Please check your network.");
+                return;
+            }
+            
+            const newActivityLogId = activityLog.id;
+
+            // --- 2. SAVE TO quiz_submissions (Using the ID from step 1) ---
+            const { error: submissionError } = await supabase
+                .from('quiz_submissions')
+                .insert({
+                    user_id: currentUser.id,
+                    activity_log_id: newActivityLogId, 
+                    user_answers: userAnswers 
+                });
+            
+            if (submissionError) {
+                console.error("WARNING: Failed to save quiz submission details:", submissionError);
+                alert("Warning: Score saved, but detailed answers could not be recorded.");
+            }
+
+
+            // --- 3. SHOW RESULTS UI & REDIRECT ---
+            finalScoreEl.innerText = `${score} / ${questions.length}`;
+            earnedPointsEl.innerText = totalPoints;
+            resultModal.style.display = 'flex';
+            
+            const historyBtn = document.querySelector('.home-btn');
+            historyBtn.href = `quiz_details.html?log_id=${newActivityLogId}`;
+        }
+
+        initPage();
+    </script>
+
+</body>
+</html>

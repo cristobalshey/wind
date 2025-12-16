@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EcoTrack - Statistics</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <style>
+        :root {
+            --primary-green: #02451A;
+            --light-green-bg: #D1F2D3;
+            --white: #ffffff;
+            --text-dark: #333;
+            --accent-yellow: #FFD700;
+            --card-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Baloo Da 2', cursive;
+            background-color: #f4f7f6;
+            color: var(--text-dark);
+            min-height: 100vh;
+            padding-bottom: 90px;
+        }
+
+        /* --- Header --- */
+        .top-header {
+            position: sticky; top: 0; background-color: var(--white);
+            padding: 15px 20px; display: flex; justify-content: space-between;
+            align-items: center; box-shadow: 0 2px 10px rgba(0,0,0,0.05); z-index: 100;
+        }
+
+        .logo-text {
+            color: var(--primary-green); font-size: 1.5rem; font-weight: 800; text-transform: uppercase;
+        }
+
+        .header-right { display: flex; align-items: center; gap: 15px; }
+
+        .points-display {
+            display: flex; align-items: center; background-color: var(--primary-green);
+            color: white; padding: 5px 12px; border-radius: 20px;
+            font-weight: 700; font-size: 0.9rem; box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+
+        .points-display i { color: var(--accent-yellow); margin-right: 8px; font-size: 1.1rem; }
+        .notif-icon { font-size: 1.4rem; color: var(--primary-green); cursor: pointer; transition: transform 0.2s; }
+        .notif-icon:hover { transform: scale(1.1); }
+
+        /* --- Main Content --- */
+        .main-container {
+            padding: 20px; width: 100%; max-width: 600px; margin: 0 auto;
+        }
+
+        /* Stats Cards */
+        /* Binago para maging 3-column grid */
+        .stats-summary { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 20px; }
+        
+        .stat-card {
+            background-color: var(--white); border-radius: 15px; padding: 20px;
+            box-shadow: var(--card-shadow); text-align: center;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+        }
+
+        .stat-icon {
+            font-size: 1.8rem; color: var(--primary-green); margin-bottom: 5px;
+            background-color: var(--light-green-bg); width: 50px; height: 50px;
+            border-radius: 50%; display: flex; align-items: center; justify-content: center;
+        }
+        
+        /* Ginawa ang 3rd card na mag-occupy ng full width sa 2-column layout */
+        .stats-summary .stat-card:nth-child(3) {
+             grid-column: span 2;
+        }
+
+        .stat-value { font-size: 1.5rem; font-weight: 800; color: var(--text-dark); line-height: 1.2; }
+        .stat-label { font-size: 0.8rem; color: #666; font-weight: 600; text-transform: uppercase; }
+
+        /* History Buttons */
+        .history-buttons-container { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 25px; }
+        
+        .history-btn {
+            background-color: var(--white); border: 2px solid var(--primary-green);
+            color: var(--primary-green); padding: 15px; border-radius: 15px;
+            font-family: 'Baloo Da 2', cursive; font-weight: 700; font-size: 0.9rem;
+            text-transform: uppercase; cursor: pointer; display: flex; flex-direction: column;
+            align-items: center; justify-content: center; gap: 8px; transition: all 0.2s;
+            box-shadow: var(--card-shadow); text-decoration: none;
+        }
+        .history-btn i { font-size: 1.5rem; }
+        .history-btn:hover { background-color: var(--primary-green); color: white; transform: translateY(-2px); }
+
+        /* Charts */
+        .charts-container { display: grid; grid-template-columns: 1fr; gap: 20px; margin-bottom: 25px; }
+        
+        .chart-card {
+            background-color: var(--white); border-radius: 20px; padding: 20px;
+            box-shadow: var(--card-shadow); width: 100%; overflow: hidden;
+        }
+
+        .chart-title {
+            font-size: 1rem; font-weight: 800; color: var(--primary-green);
+            margin-bottom: 15px; text-transform: uppercase; border-bottom: 2px solid #eee; padding-bottom: 10px;
+        }
+
+        .chart-box { position: relative; width: 100%; height: auto; }
+        .pie-chart-box { max-width: 250px; margin: 0 auto; }
+
+        /* Bottom Nav */
+        .bottom-nav-container { position: fixed; bottom: 20px; left: 0; width: 100%; display: flex; justify-content: center; z-index: 999; pointer-events: none; }
+        .bottom-nav { pointer-events: auto; background-color: var(--primary-green); width: 90%; max-width: 400px; height: 65px; border-radius: 35px; display: flex; justify-content: space-around; align-items: center; box-shadow: 0 5px 20px rgba(0,0,0,0.2); padding: 0 10px; }
+        .nav-item { color: rgba(255, 255, 255, 0.6); font-size: 1.4rem; text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 50px; height: 50px; border-radius: 50%; transition: all 0.2s ease; }
+        .nav-item:hover { color: white; }
+        .nav-item.active { color: var(--primary-green); background-color: white; transform: translateY(-5px); box-shadow: 0 4px 10px rgba(0,0,0,0.2); }
+
+        /* Responsive */
+        @media (min-width: 768px) {
+            .main-container { max-width: 900px; padding: 40px; }
+            .stats-summary { grid-template-columns: 1fr 1fr 1fr; } /* Gawing 3-column sa desktop */
+            .stats-summary .stat-card:nth-child(3) { grid-column: span 1; } /* Tanggalin ang span sa desktop */
+            .charts-container { grid-template-columns: 2fr 1fr; gap: 25px; }
+            .pie-chart-box { max-width: 100%; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="top-header">
+        <div class="logo-text">ECOTRACK</div>
+        <div class="header-right">
+            <div class="points-display">
+                <i class="fa-solid fa-coins"></i>
+                <span id="headerPoints">0</span>
+            </div>
+            <a href="notification.html">
+                <i class="fa-solid fa-bell notif-icon"></i>
+            </a>
+        </div>
+    </div>
+
+    <div class="main-container">
+
+        <div class="stats-summary">
+            <div class="stat-card">
+                <div class="stat-icon"><i class="fa-solid fa-trophy"></i></div>
+                <div class="stat-value" id="statTotalPoints">0</div>
+                <div class="stat-label">Total Points</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon"><i class="fa-solid fa-fire"></i></div>
+                <div class="stat-value" id="statChallenges">0</div>
+                <div class="stat-label">Challenges Done</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon"><i class="fa-solid fa-weight-hanging"></i></div>
+                <div class="stat-value" id="statTotalWeight">0.00 KG</div>
+                <div class="stat-label">Total Waste Saved</div>
+            </div>
+        </div>
+
+        <div class="history-buttons-container">
+            <a href="redeem_history.html" class="history-btn">
+                <i class="fa-solid fa-clock-rotate-left"></i>
+                <span>Redeem History</span>
+            </a>
+            <a href="act_history.html" class="history-btn">
+                <i class="fa-solid fa-list-check"></i>
+                <span>Activity History</span>
+            </a>
+        </div>
+
+        <div class="charts-container">
+            
+            <div class="chart-card">
+                <div class="chart-title">Weekly Activity</div>
+                <div class="chart-box line-chart-box">
+                    <canvas id="engagementChart"></canvas>
+                </div>
+            </div>
+
+            <div class="chart-card">
+                <div class="chart-title">Waste Composition (Total KG)</div>
+                <div class="chart-box pie-chart-box">
+                    <canvas id="wasteChart"></canvas>
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+
+    <div class="bottom-nav-container">
+        <nav class="bottom-nav">
+            <a href="feed.html" class="nav-item"><i class="fa-solid fa-list-ul"></i></a>
+            <a href="home_game.html" class="nav-item"><i class="fa-solid fa-gamepad"></i></a>
+            <a href="stat.html" class="nav-item active"><i class="fa-solid fa-chart-simple"></i></a>
+            <a href="profile.html" class="nav-item"><i class="fa-regular fa-user"></i></a>
+        </nav>
+    </div>
+
+    <script>
+        // --- CONFIGURATION ---
+        const supabaseUrl = 'https://mkjtmkrtpgyclavfdirv.supabase.co';
+        const supabaseKey = 'sb_publishable_Qp0wsD7oPFqxETL6Eiar8g_Hca-_okH';
+        const supabase = window.supabase.createClient(supabaseUrl, supabaseKey);
+
+        let currentUser = null;
+        let missionDetailsMap = new Map(); 
+        let manualDetailsMap = new Map(); 
+
+        // --- 0. Helper Functions ---
+        
+        // Helper function for Mission Details (projects table)
+        async function fetchMissionDetails(missionIds) {
+            const uncachedIds = missionIds.filter(id => id && !missionDetailsMap.has(id));
+            if (uncachedIds.length === 0) return;
+
+            const { data, error } = await supabase
+                .from('projects')
+                .select('id, waste_material, target_weight') 
+                .in('id', uncachedIds)
+                .eq('type', 'Mission');
+
+            if (error) { console.error("Error fetching mission details:", error); return; }
+
+            data.forEach(project => {
+                const normalizedMaterial = (project.waste_material || 'UNKNOWN').trim().toUpperCase();
+                missionDetailsMap.set(project.id, {
+                    material: normalizedMaterial,
+                    target_weight: project.target_weight || 0,
+                });
+            });
+        }
+        
+        // Helper function for Manual Activity Details (manual_activities table)
+        async function fetchManualDetails(manualRefIds) {
+            const uncachedIds = manualRefIds.filter(id => id && !manualDetailsMap.has(id));
+            if (uncachedIds.length === 0) return;
+
+            const { data, error } = await supabase
+                .from('manual_activities')
+                .select('id, waste_type, estimated_weight, verified_weight') 
+                .in('id', uncachedIds);
+
+            if (error) { console.error("Error fetching manual details:", error); return; }
+
+            data.forEach(manual => {
+                // Use verified_weight if available, otherwise estimated_weight
+                const finalWeight = manual.verified_weight || manual.estimated_weight || 0;
+                const normalizedMaterial = (manual.waste_type || 'UNKNOWN').trim().toUpperCase();
+                
+                manualDetailsMap.set(manual.id, {
+                    material: normalizedMaterial,
+                    weight: finalWeight,
+                });
+            });
+        }
+
+
+        // --- 1. Init & Fetch Data ---
+        async function initPage() {
+            const { data: { session } } = await supabase.auth.getSession();
+            if (!session) { window.location.href = "login.html"; return; }
+            currentUser = session.user;
+            
+            await loadStatistics();
+        }
+
+        async function loadStatistics() {
+            const { data: logs, error } = await supabase
+                .from('activity_logs')
+                .select('activity_type, points_earned, created_at, status, mission_id, manual_ref_id') 
+                .eq('user_id', currentUser.id);
+
+            if (error) { console.error(error); return; }
+
+            // 1. Collect all unique IDs needed for lookup
+            const missionIds = logs.map(log => log.mission_id).filter(id => id !== null);
+            const manualRefIds = logs.map(log => log.manual_ref_id).filter(id => id !== null);
+            
+            // 2. Fetch data from linked tables
+            await Promise.all([
+                fetchMissionDetails([...new Set(missionIds)]),
+                fetchManualDetails([...new Set(manualRefIds)])
+            ]);
+
+
+            // Initialize Stats and Contribution Map
+            let totalPoints = 0;
+            let challengesDone = 0;
+            let totalWeight = 0; // BAGONG VARIABLE: Total Weight in KG
+            const materialContribution = {}; 
+            
+            const dailyCounts = { Mon:0, Tue:0, Wed:0, Thu:0, Fri:0, Sat:0, Sun:0 };
+            const daysMap = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+            const today = new Date();
+            const oneWeekAgo = new Date(today.getTime() - 7 * 24 * 60 * 60 * 1000);
+
+
+            // Process Data
+            if (logs && logs.length > 0) {
+                logs.forEach(log => {
+                    totalPoints += (log.points_earned || 0);
+                    
+                    // Challenges Done
+                    if ((log.activity_type === 'Mission' || log.activity_type === 'Quiz') && (log.status === 'collected' || log.status === 'completed' || log.points_earned > 0)) {
+                        challengesDone++;
+                    }
+
+                    // --- WASTE COMPOSITION & TOTAL WEIGHT CALCULATION ---
+                    let wasteWeight = 0;
+                    let wasteMaterial = null;
+
+                    // Condition 1: Log is successful and linked to a MISSION
+                    if (log.status === 'collected' && log.mission_id) {
+                        const mission = missionDetailsMap.get(log.mission_id);
+                        if (mission) {
+                            wasteWeight = mission.target_weight || 0; 
+                            wasteMaterial = mission.material; 
+                        }
+                    } 
+                    // Condition 2: Log is successful and linked to a MANUAL ACTIVITY
+                    else if (log.status === 'collected' && log.manual_ref_id) { 
+                        const manual = manualDetailsMap.get(log.manual_ref_id);
+                        if (manual) {
+                            wasteWeight = manual.weight || 0; 
+                            wasteMaterial = manual.material; 
+                        }
+                    }
+
+                    // Combine the weight contribution
+                    if (wasteWeight > 0 && wasteMaterial) {
+                        // 1. I-add sa Total Weight
+                        totalWeight += wasteWeight; 
+                        
+                        // 2. I-group para sa Pie Chart
+                        const normalizedMaterial = String(wasteMaterial).trim().toUpperCase(); 
+                        materialContribution[normalizedMaterial] = (materialContribution[normalizedMaterial] || 0) + wasteWeight;
+                    }
+                    // --- END WASTE COMPOSITION & TOTAL WEIGHT CALCULATION ---
+
+                    // --- WEEKLY ACTIVITY CHART CALCULATION (Same as before) ---
+                    const logDate = new Date(log.created_at);
+                    if (logDate >= oneWeekAgo) { 
+                        const dayName = daysMap[logDate.getDay()];
+                        if (dailyCounts[dayName] !== undefined) {
+                            let activityCount = 0;
+                            if (log.activity_type === 'Mission' || log.activity_type === 'Quiz') {
+                                activityCount = 1; 
+                            } else if (log.activity_type === 'Game' && log.points_earned) {
+                                activityCount = Math.floor((log.points_earned || 0) / 10);
+                            }
+                            dailyCounts[dayName] += activityCount;
+                        }
+                    }
+                });
+            }
+
+            // Update UI Numbers
+            document.getElementById('headerPoints').innerText = totalPoints.toLocaleString();
+            document.getElementById('statTotalPoints').innerText = totalPoints.toLocaleString();
+            document.getElementById('statChallenges').innerText = challengesDone;
+            // UPDATE: I-display ang Total Weight, 2 decimal places
+            document.getElementById('statTotalWeight').innerText = totalWeight.toFixed(2) + ' KG';
+
+            // Render Charts
+            renderLineChart(dailyCounts);
+            renderPieChart(materialContribution);
+        }
+
+        // --- 2. Chart Logic (Same as before) ---
+        
+        function renderLineChart(dataObj) {
+            const ctx = document.getElementById('engagementChart').getContext('2d');
+            const todayIndex = new Date().getDay(); 
+            const labels = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+            
+            const sortedLabels = labels.slice(todayIndex).concat(labels.slice(0, todayIndex));
+            const dataValues = sortedLabels.map(day => dataObj[day] || 0); 
+
+            if (window.engagementChartInstance) {
+                window.engagementChartInstance.destroy();
+            }
+
+            window.engagementChartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: sortedLabels,
+                    datasets: [{
+                        label: 'Activity Count', 
+                        data: dataValues, 
+                        borderColor: '#02451A',
+                        backgroundColor: 'rgba(2, 69, 26, 0.1)',
+                        borderWidth: 3,
+                        tension: 0.4,
+                        fill: true,
+                        pointBackgroundColor: '#00E676',
+                        pointRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { beginAtZero: true, grid: { display: false }, title: { display: true, text: 'Activities' } },
+                        x: { grid: { display: false } }
+                    }
+                }
+            });
+        }
+
+        function renderPieChart(dataObj) {
+            const ctx = document.getElementById('wasteChart').getContext('2d');
+            
+            const labels = Object.keys(dataObj).map(label => {
+                if (!label || label === 'UNKNOWN') return 'Uncategorized';
+                return label.toLowerCase().split(' ').map(word => {
+                    return word.charAt(0).toUpperCase() + word.slice(1);
+                }).join(' ');
+            });
+
+            const dataValues = Object.values(dataObj);
+
+            if (window.wasteChartInstance) {
+                window.wasteChartInstance.destroy();
+            }
+            
+            const colors = [
+                '#02451A', '#00E676', '#FFD700', '#C8E6C9', '#81C784', 
+                '#FF9800', '#F44336', '#9C27B0', '#03A9F4', '#795548'
+            ];
+
+            window.wasteChartInstance = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: dataValues,
+                        backgroundColor: labels.map((_, index) => colors[index % colors.length]),
+                        borderWidth: 0,
+                        hoverOffset: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    cutout: '70%',
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                font: { family: "'Baloo Da 2', cursive" },
+                                usePointStyle: true,
+                                padding: 20
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.label || '';
+                                    if (label) {
+                                        label += ': ';
+                                    }
+                                    if (context.parsed !== null) {
+                                        label += context.parsed.toFixed(2) + ' KG'; 
+                                    }
+                                    return label;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        initPage();
+    </script>
+</body>
+</html>

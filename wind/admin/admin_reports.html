@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EcoTrack - Analytics & Reports</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+    <style>
+        :root { 
+            --primary: #02451A; --light-bg: #E8F5E9; --white: #ffffff; 
+            --text: #333; --grey: #f4f6f8; --sidebar-width: 280px; 
+            --border-color: #e9ecef; --danger: #d32f2f; --warning: #ed6c02; --success: #2e7d32; 
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Baloo Da 2', cursive; background-color: var(--grey); color: var(--text); }
+        
+        /* Sidebar */
+        .sidebar { width: var(--sidebar-width); background-color: var(--white); height: 100vh; position: fixed; left: 0; top: 0; border-right: 1px solid var(--border-color); display: flex; flex-direction: column; padding: 25px 0; z-index: 100; overflow-y: auto; }
+        .sidebar-brand { padding: 0 30px 25px 30px; font-size: 2rem; font-weight: 800; color: var(--primary); text-transform: uppercase; display: flex; align-items: center; gap: 12px; }
+        .sidebar-logo-img { height: 2.2rem; margin-top: -10px; margin-bottom: 5px; width: auto; display: block; }
+        .nav-menu { list-style: none; flex: 1; display: flex; flex-direction: column; }
+        .nav-link { display: flex; align-items: center; padding: 15px 30px; color: #555; text-decoration: none; font-weight: 600; font-size: 1.1rem; transition: all 0.2s; border-left: 5px solid transparent; }
+        .nav-link i { width: 30px; font-size: 1.3rem; margin-right: 12px; text-align: center; }
+        .nav-link:hover, .nav-link.active { background-color: var(--light-bg); color: var(--primary); border-left-color: var(--primary); }
+        .logout-item { margin-top: auto; border-top: 1px solid var(--border-color); padding-top: 15px; }
+        .logout-link { color: var(--danger) !important; }
+
+        /* Main Content */
+        .main { margin-left: var(--sidebar-width); padding: 40px; width: calc(100% - var(--sidebar-width)); }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 35px; }
+        .header-actions { display: flex; gap: 10px; align-items: center; }
+        .title h1 { font-size: 2rem; font-weight: 800; line-height: 1.2; }
+
+        .btn-download { background: var(--primary); color: white; border: none; padding: 12px 25px; border-radius: 8px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 10px; font-family: inherit; }
+        .btn-history-nav { background: white; color: var(--primary); border: 1px solid var(--primary); padding: 12px 25px; border-radius: 8px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 10px; text-decoration: none; font-family: inherit; }
+
+        /* Stats Cards */
+        .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 25px; margin-bottom: 35px; }
+        .card { background: white; padding: 30px; border-radius: 15px; border: 1px solid #eee; box-shadow: 0 4px 15px rgba(0,0,0,0.03); }
+        .card-label { font-size: 1rem; color: #888; font-weight: 600; text-transform: uppercase; }
+        .card-value { font-size: 2.8rem; font-weight: 800; color: var(--primary); margin: 10px 0 5px; line-height: 1; }
+
+        /* Charts */
+        .charts-row { display: grid; grid-template-columns: 2fr 1fr; gap: 25px; margin-bottom: 35px; }
+        .chart-box { background: white; padding: 25px; border-radius: 15px; border: 1px solid #eee; height: 400px; position: relative; }
+        .chart-title { font-size: 1.2rem; font-weight: 700; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; }
+
+        /* Table Design */
+        .table-box { background: white; padding: 30px; border-radius: 15px; border: 1px solid #eee; margin-bottom: 35px; }
+        table { width: 100%; border-collapse: separate; border-spacing: 0; margin-top: 15px; }
+        th { text-align: left; padding: 15px 20px; color: #888; border-bottom: 2px solid #eee; font-weight: 600; font-size: 0.85rem; text-transform: uppercase; }
+        td { padding: 18px 20px; border-bottom: 1px solid #f5f5f5; font-weight: 500; font-size: 0.95rem; }
+        
+        /* Filters */
+        .filter-group { display: flex; gap: 15px; margin-top: 10px; }
+        .filter-select { padding: 8px 12px; border-radius: 8px; border: 1px solid #ddd; font-family: inherit; font-weight: 600; color: #555; outline: none; }
+
+        /* Status Badges */
+        .badge { padding: 5px 12px; border-radius: 20px; font-size: 0.75rem; font-weight: 800; text-transform: uppercase; }
+        .status-pending { background: #FFF3E0; color: #EF6C00; }
+        .status-approved { background: #E8F5E9; color: #2E7D32; }
+        .status-completed { background: #E3F2FD; color: #1976D2; }
+
+        @media (max-width: 1024px) { .stats-row, .charts-row { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+
+<nav class="sidebar">
+    <div class="sidebar-brand"><img src="images/re.png" alt="Logo" class="sidebar-logo-img">EcoTrack</div>
+    <ul class="nav-menu">
+        <li class="nav-item"><a href="admin_dashboard.html" class="nav-link"><i class="fa-solid fa-gauge"></i> Dashboard</a></li>
+        <li class="nav-item"><a href="admin_user.html" class="nav-link"><i class="fa-solid fa-users"></i> Users</a></li>
+        <li class="nav-item"><a href="admin_moderator.html" class="nav-link"><i class="fa-solid fa-user-shield"></i> Moderators</a></li>
+        <li class="nav-item"><a href="admin_rewards.html" class="nav-link"><i class="fa-solid fa-gift"></i> Rewards</a></li>
+        <li class="nav-item"><a href="admin_reports.html" class="nav-link active"><i class="fa-solid fa-file-lines"></i> Reports</a></li>
+        <li class="nav-item"><a href="admin_projects.html" class="nav-link"><i class="fa-solid fa-diagram-project"></i> Projects</a></li>
+        <li class="nav-item"><a href="admin_community.html" class="nav-link"><i class="fa-solid fa-comments"></i> Community</a></li>
+        <li class="nav-item"><a href="admin_budgets.html" class="nav-link"><i class="fa-solid fa-wallet"></i> Budgets</a></li>
+        <li class="nav-item logout-item"><a href="#" onclick="logout()" class="nav-link logout-link"><i class="fa-solid fa-right-from-bracket"></i> Logout</a></li>
+    </ul>
+</nav>
+
+<div class="main">
+    <div class="header">
+        <div class="title">
+            <h1>Monthly Performance</h1>
+            <p id="periodText">Loading analytics...</p>
+        </div>
+        <div class="header-actions">
+            <a href="#historyBox" class="btn-history-nav"><i class="fa-solid fa-clock-rotate-left"></i> View History</a>
+            <button class="btn-download" onclick="downloadLeaderboard()">
+                <i class="fa-solid fa-file-excel"></i> Export Leaderboard
+            </button>
+        </div>
+    </div>
+
+    <div class="stats-row">
+        <div class="card"><div class="card-label">Total Waste Collected</div><div class="card-value" id="stat-waste">0.0 kg</div></div>
+        <div class="card"><div class="card-label">Activities (Monthly)</div><div class="card-value" id="stat-activity">0</div></div>
+        <div class="card"><div class="card-label">Active Residents (7D)</div><div class="card-value" id="stat-users">0</div></div>
+    </div>
+
+    <div class="charts-row">
+        <div class="chart-box"><div class="chart-title">Weekly Trend (kg)</div><canvas id="lineChart"></canvas></div>
+        <div class="chart-box"><div class="chart-title">Waste Types</div><canvas id="pieChart"></canvas></div>
+    </div>
+
+    <div class="table-box">
+        <div class="chart-title">🏆 Top Eco-Warriors</div>
+        <table id="leaderboardTable">
+            <thead>
+                <tr><th>Rank</th><th>Name</th><th>Address</th><th>Points</th></tr>
+            </thead>
+            <tbody id="leaderboardBody"></tbody>
+        </table>
+    </div>
+
+    <div class="table-box" id="historyBox">
+        <div class="chart-title">
+            <span>📜 Activity History Log</span>
+            <button class="btn-download" style="padding: 8px 15px; font-size: 0.9rem;" onclick="downloadHistory()">
+                <i class="fa-solid fa-file-arrow-down"></i> Download History
+            </button>
+        </div>
+
+        <div class="filter-group">
+            <select id="filterType" class="filter-select" onchange="applyHistoryFilters()">
+                <option value="all">All Activities</option>
+                <option value="Recycling">Recycling</option>
+                <option value="Mission">Mission</option>
+                <option value="Redeem">Redeem</option>
+                <option value="Game">Game</option>
+            </select>
+            <select id="filterStatus" class="filter-select" onchange="applyHistoryFilters()">
+                <option value="all">All Status</option>
+                <option value="pending">Pending</option>
+                <option value="approved">Approved</option>
+                <option value="completed">Completed</option>
+            </select>
+        </div>
+
+        <table id="fullHistoryTable">
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Resident</th>
+                    <th>Activity Type</th>
+                    <th>Details</th>
+                    <th>Points</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody id="historyBody">
+                <tr><td colspan="6" style="text-align:center; padding:40px;">Fetching logs...</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    const supabase = window.supabase.createClient('https://mkjtmkrtpgyclavfdirv.supabase.co', 'sb_publishable_Qp0wsD7oPFqxETL6Eiar8g_Hca-_okH');
+
+    let globalLogs = [];
+    let profilesMap = {};
+    
+    // --- CACHES PARA SA WEIGHTS AT TYPES ---
+    // Ngayon, ini-store na ang waste_type/material mula sa projects/manual_activities
+    let missionDataMap = new Map(); 
+    let manualDataMap = new Map(); 
+
+    // --- HELPER FUNCTIONS FOR DATA FETCHING ---
+
+    async function fetchMissionData(missionIds) {
+        const uncachedIds = missionIds.filter(id => id && !missionDataMap.has(id));
+        if (uncachedIds.length === 0) return;
+
+        const { data } = await supabase
+            .from('projects')
+            // Kukunin ang target_weight AT waste_material (para sa type)
+            .select('id, target_weight, waste_material') 
+            .in('id', uncachedIds);
+
+        data?.forEach(project => {
+            // Gamitin ang waste_material bilang type
+            const type = (project.waste_material || 'Mission Recyclables').trim();
+            missionDataMap.set(project.id, { weight: project.target_weight || 0, type: type });
+        });
+    }
+
+    async function fetchManualData(manualRefIds) {
+        const uncachedIds = manualRefIds.filter(id => id && !manualDataMap.has(id));
+        if (uncachedIds.length === 0) return;
+
+        const { data } = await supabase
+            .from('manual_activities')
+            // FETCH: estimated_weight at waste_type
+            .select('id, estimated_weight, waste_type') 
+            .in('id', uncachedIds)
+            .not('estimated_weight', 'is', null) 
+            .gt('estimated_weight', 0);
+
+        data?.forEach(manual => {
+            manualDataMap.set(manual.id, { 
+                weight: manual.estimated_weight || 0, 
+                type: manual.waste_type || 'Mixed Recyclables' 
+            });
+        });
+    }
+
+
+    async function init() {
+        const now = new Date();
+        document.getElementById('periodText').innerText = `${now.toLocaleString('default', { month: 'long' })} ${now.getFullYear()} Analytics`;
+
+        // Step 1: Fetch Profiles first for Name Lookups
+        const { data: profiles } = await supabase.from('verification_requests').select('user_id, full_name, address');
+        if(profiles) profiles.forEach(p => profilesMap[p.user_id] = p);
+
+        await syncData();
+    }
+
+    async function syncData() {
+        try {
+            // Step 2: Fetch Activity Logs
+            const { data: logs } = await supabase
+                .from('activity_logs')
+                .select('*')
+                .order('created_at', { ascending: false });
+
+            // 2.1 Identify all necessary IDs
+            const collectedLogs = logs?.filter(l => l.status === 'completed' || l.status === 'approved' || l.status === 'collected');
+            const missionIds = collectedLogs.map(l => l.mission_id).filter(id => id !== null);
+            const manualRefIds = collectedLogs.map(l => l.manual_ref_id).filter(id => id !== null);
+
+            // 2.2 Fetch all external data (weights and types)
+            await Promise.all([
+                fetchMissionData([...new Set(missionIds)]),
+                fetchManualData([...new Set(manualRefIds)])
+            ]);
+            
+            // 2.3 Merge data back into logs
+            const augmentedLogs = logs?.map(log => {
+                let weight = 0;
+                let waste_type = log.waste_type || log.activity_type; // Use activity_type as default placeholder
+
+                if (log.mission_id) {
+                    const data = missionDataMap.get(log.mission_id);
+                    if (data) {
+                        weight = data.weight;
+                        waste_type = data.type; // Ang waste_type na nakuha mula sa projects table
+                    }
+                } else if (log.manual_ref_id) {
+                    const data = manualDataMap.get(log.manual_ref_id);
+                    if (data) {
+                        weight = data.weight;
+                        waste_type = data.type; // Ang waste_type na nakuha mula sa manual_activities table
+                    }
+                }
+
+                // Attach the merged data for later use in stats/charts/history
+                return { ...log, weight: weight, waste_type: waste_type };
+            }) || [];
+            
+            globalLogs = augmentedLogs;
+
+            // Step 3: Compute Stats
+            const validLogs = globalLogs.filter(l => l.status === 'completed' || l.status === 'approved' || l.status === 'collected');
+            // Gagamitin na ang augmented weight field
+            const totalWeight = validLogs.reduce((sum, l) => sum + (parseFloat(l.weight) || 0), 0);
+            const activeUsers = new Set(globalLogs.filter(l => (new Date() - new Date(l.created_at)) < 7*24*60*60*1000).map(l => l.user_id)).size;
+
+            document.getElementById('stat-waste').innerText = `${totalWeight.toFixed(1)} kg`;
+            document.getElementById('stat-activity').innerText = globalLogs.filter(l => new Date(l.created_at).getMonth() === new Date().getMonth()).length;
+            document.getElementById('stat-users').innerText = activeUsers;
+
+            // Step 4: Fetch Leaderboard (Kung mayroon na)
+            const { data: rankings } = await supabase.from('leaderboard_ranking').select('*').order('total_points', { ascending: false }).limit(5);
+
+            // Step 5: Render UI
+            renderLeaderboard(rankings);
+            applyHistoryFilters();
+            renderCharts(validLogs);
+
+        } catch (err) { console.error("Sync Data Error:", err); }
+    }
+
+    function renderLeaderboard(data) {
+        if(!data) return;
+        document.getElementById('leaderboardBody').innerHTML = data.map((user, i) => {
+            const prof = profilesMap[user.user_id] || { full_name: 'Resident ' + user.user_id.substring(0,5), address: 'N/A' };
+            return `<tr><td class="rank">#${i+1}</td><td>${prof.full_name}</td><td>${prof.address}</td><td><span class="points-cell">${user.total_points.toLocaleString()}</span></td></tr>`;
+        }).join('');
+    }
+
+    function applyHistoryFilters() {
+        const typeFilter = document.getElementById('filterType').value;
+        const statusFilter = document.getElementById('filterStatus').value;
+
+        const filtered = globalLogs.filter(log => {
+            // 👉 Mapping logic for Type Filter
+            let matchesType = true;
+
+            // Manual Activity = Recycling (Base sa filter option)
+            if (typeFilter === 'Recycling') {
+                matchesType = log.activity_type === 'Manual Activity';
+            } else if (typeFilter !== 'all') {
+                matchesType = log.activity_type === typeFilter;
+            }
+
+            const matchesStatus =
+                statusFilter === 'all' || log.status === statusFilter;
+
+            return matchesType && matchesStatus;
+        });
+
+        const tbody = document.getElementById('historyBody');
+        if (filtered.length === 0) {
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="6" style="text-align:center; padding:30px;">
+                        No records found for these filters.
+                    </td>
+                </tr>`;
+            return;
+        }
+
+        tbody.innerHTML = filtered.map(log => {
+            const user = profilesMap[log.user_id] || { full_name: 'Unknown User' };
+            
+            // 👉 Updated Details Logic:
+            let details = '--';
+            if (log.activity_type === 'Manual Activity' || log.activity_type === 'Mission') {
+                // Gamitin ang augmented waste_type/weight
+                const typeDisplay = log.waste_type ? log.waste_type.charAt(0).toUpperCase() + log.waste_type.slice(1).toLowerCase() : 'Recyclables';
+                details = `${typeDisplay} (${log.weight.toFixed(2)} kg)`; 
+            } else if (log.mission_title) {
+                details = log.mission_title;
+            } else if (log.activity_type === 'Redeem') {
+                details = `Redeemed ${log.points_earned * -1} points`;
+            }
+
+
+            const pointsColor = log.points_earned >= 0
+                ? 'var(--success)'
+                : 'var(--danger)';
+
+            return `
+                <tr>
+                    <td>${new Date(log.created_at).toLocaleDateString()}</td>
+                    <td><b>${user.full_name}</b></td>
+                    <td>${log.activity_type}</td>
+                    <td>${details}</td>
+                    <td style="color:${pointsColor}; font-weight:800;">
+                        ${log.points_earned > 0 ? '+' : ''}${log.points_earned}
+                    </td>
+                    <td>
+                        <span class="badge status-${log.status}">
+                            ${log.status}
+                        </span>
+                    </td>
+                </tr>
+            `;
+        }).join('');
+    }
+
+
+    function renderCharts(logs) {
+        const wasteCounts = {};
+        
+        // Ngayon, i-include ang parehong Manual Activity AT Mission logs na may weight
+        logs.filter(l => (l.activity_type === 'Manual Activity' || l.activity_type === 'Mission') && l.weight > 0).forEach(l => { 
+            // Gamitin ang augmented waste_type para sa grouping, na kinuha mula sa projects/manual_activities
+            const typeKey = (l.waste_type || 'Uncategorized').trim().toUpperCase();
+            
+            // Accumulate weight for each type
+            wasteCounts[typeKey] = (wasteCounts[typeKey] || 0) + l.weight;
+        });
+        
+        // Convert to labels and data arrays, with proper capitalization for labels
+        const wasteLabels = Object.keys(wasteCounts).map(key => {
+            // Capitalize first letter of each word for display
+            return key.toLowerCase().split(' ').map(word => 
+                word.charAt(0).toUpperCase() + word.slice(1)
+            ).join(' ');
+        });
+        const wasteData = Object.values(wasteCounts).map(w => w.toFixed(2)); 
+
+        // Pie Chart Rendering
+        if (window.pieChartInstance) window.pieChartInstance.destroy();
+
+        window.pieChartInstance = new Chart(document.getElementById('pieChart'), {
+            type: 'doughnut',
+            data: {
+                labels: wasteLabels,
+                datasets: [{ 
+                    data: wasteData, 
+                    backgroundColor: ['#02451A', '#00E676', '#81C784', '#66BB6A', '#FFD700', '#FF9800', '#F44336'] 
+                }]
+            },
+            options: { 
+                responsive: true, 
+                maintainAspectRatio: false,
+                plugins: {
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                let label = context.label || '';
+                                if (label) {
+                                    label += ': ';
+                                }
+                                if (context.parsed !== null) {
+                                    // Ipakita ang weight sa KG
+                                    label += parseFloat(context.parsed).toFixed(2) + ' kg'; 
+                                }
+                                return label;
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+        // Line Chart (Weekly Trend) logic remains the same, using augmented 'weight'
+        const weekly = [0, 0, 0, 0];
+        logs.forEach(l => {
+            const week = Math.floor((new Date() - new Date(l.created_at)) / (7*24*60*60*1000));
+            if (week < 4) weekly[3 - week] += (parseFloat(l.weight) || 0);
+        });
+
+        // Line Chart Rendering
+        if (window.lineChartInstance) window.lineChartInstance.destroy();
+
+        window.lineChartInstance = new Chart(document.getElementById('lineChart'), {
+            type: 'line',
+            data: {
+                labels: ['3w Ago', '2w Ago', 'Last Week', 'This Week'],
+                datasets: [{ label: 'kg', data: weekly, borderColor: '#02451A', backgroundColor: 'rgba(2, 69, 26, 0.1)', fill: true, tension: 0.4 }]
+            },
+            options: { 
+                responsive: true, 
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        title: { display: true, text: 'Waste Collected (kg)' }
+                    }
+                }
+            }
+        });
+    }
+
+    function downloadLeaderboard() {
+        // ... (Export function remains the same)
+        const table = document.getElementById('leaderboardTable');
+        const ws = XLSX.utils.table_to_sheet(table);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "Leaderboard");
+        XLSX.writeFile(wb, "EcoTrack_Leaderboard.xlsx");
+    }
+
+    function downloadHistory() {
+        // ... (Export function remains the same)
+        const table = document.getElementById('fullHistoryTable');
+        const ws = XLSX.utils.table_to_sheet(table);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "Activity_History");
+        XLSX.writeFile(wb, "EcoTrack_Full_History.xlsx");
+    }
+
+    async function logout() {
+        const result = await Swal.fire({
+            title: 'Logout?',
+            text: "Are you sure you want to sign out?",
+            icon: 'question',
+            showCancelButton: true,
+            confirmButtonColor: '#02451A',
+            cancelButtonColor: '#d33',
+            confirmButtonText: 'Yes, Logout'
+        });
+
+        if (result.isConfirmed) {
+            await supabase.auth.signOut();
+            window.location.href = "login.html";
+        }
+    }
+    init();
+</script>
+</body>
+</html>

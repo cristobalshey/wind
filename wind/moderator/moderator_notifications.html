@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EcoTrack - Moderator Requests</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <style>
+        :root {
+            --primary-green: #02451A;
+            --accent-green: #00E676; 
+            --white: #ffffff;
+            --text-dark: #333;
+            --card-shadow: 0 4px 12px rgba(0,0,0,0.08);
+            --bg-color: #f8f9fa;
+            
+            /* Notification Types (Adjusted for Moderator Requests) */
+            --bg-Mission: #FFF3E0; --text-Mission: #FF9800; 
+            --bg-Manual: #E3F2FD; --text-Manual: #1565C0; 
+            --bg-Verification: #FCE4EC; --text-Verification: #C2185B; 
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: 'Baloo Da 2', cursive; 
+            background-color: var(--bg-color); 
+            color: var(--text-dark); 
+            min-height: 100vh; 
+        }
+
+        .top-header { position: sticky; top: 0; background-color: var(--white); padding: 15px 20px; display: flex; align-items: center; box-shadow: 0 2px 10px rgba(0,0,0,0.05); z-index: 100; }
+        .back-btn { font-size: 1.2rem; color: var(--text-dark); margin-right: 15px; text-decoration: none; }
+        .header-title { font-size: 1.4rem; font-weight: 800; color: var(--primary-green); text-transform: uppercase; }
+
+        .notification-container { padding: 20px; max-width: 600px; margin: 0 auto; width: 100%; }
+        .date-header { font-size: 0.9rem; font-weight: 700; color: #888; margin: 15px 10px 5px 10px; text-transform: uppercase; }
+
+        .empty-state { text-align: center; color: #999; margin-top: 60px; font-weight: 600; }
+        .empty-state i { font-size: 3rem; margin-bottom: 15px; color: #ccc; }
+
+        .notify-card { background-color: var(--white); border-radius: 18px; padding: 18px; margin-bottom: 15px; box-shadow: var(--card-shadow); display: flex; align-items: flex-start; transition: transform 0.2s; border: 1px solid rgba(0,0,0,0.03); cursor: pointer; }
+        .notify-card:active { transform: scale(0.98); }
+
+        .notify-icon { width: 45px; height: 45px; border-radius: 14px; display: flex; justify-content: center; align-items: center; margin-right: 15px; font-size: 1.2rem; flex-shrink: 0; }
+
+        .type-mission { background-color: var(--bg-Mission); color: var(--text-Mission); }
+        .type-manual { background-color: var(--bg-Manual); color: var(--text-Manual); }
+        .type-verification { background-color: var(--bg-Verification); color: var(--text-Verification); }
+
+        .notify-info { flex: 1; }
+        .notify-title { font-weight: 800; font-size: 1rem; color: var(--text-dark); line-height: 1.2; margin-bottom: 4px; }
+        .notify-details { font-size: 0.85rem; color: #555; line-height: 1.4; }
+        .notify-date { font-size: 0.75rem; color: #aaa; margin-top: 8px; font-weight: 600; }
+    </style>
+</head>
+<body>
+
+    <div class="top-header">
+        <a href="javascript:history.back()" class="back-btn"><i class="fa-solid fa-arrow-left"></i></a> 
+        <div class="header-title">Pending Requests</div>
+    </div>
+
+    <div class="notification-container">
+        <div id="notificationList">
+            <div class="empty-state"><i class="fa-solid fa-spinner fa-spin"></i> Loading pending requests...</div>
+        </div>
+    </div>
+
+<script>
+    // Tiyakin na tama ang URL at Key ninyo dito
+    const supabaseUrl = 'https://mkjtmkrtpgyclavfdirv.supabase.co';
+    const supabaseKey = 'sb_publishable_Qp0wsD7oPFqxETL6Eiar8g_Hca-_okH';
+    const supabase = window.supabase.createClient(supabaseUrl, supabaseKey);
+
+    const NOTIF_CONTAINER = document.getElementById('notificationList');
+
+    function formatDate(isoDate) {
+        const date = new Date(isoDate);
+        const now = new Date();
+        const diffDays = Math.floor(Math.abs(now - date) / (1000 * 60 * 60 * 24));
+        const timePart = date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+        if (diffDays === 0) return `Today • ${timePart}`;
+        if (diffDays === 1) return `Yesterday • ${timePart}`;
+        return `${date.toLocaleDateString([], { month: 'short', day: 'numeric' })} • ${timePart}`;
+    }
+    
+    // --- MAPPING FUNCTIONS ---
+
+    function mapActivityToNotification(activity) {
+        const type = activity.activity_type;
+        const user = activity.full_name || 'Unknown User'; 
+
+        let title, details, icon, notifType, targetUrl;
+        
+        if (type === 'Manual Activity') {
+            title = 'New Manual Activity';
+            details = `${user} submitted ${activity.waste_type || 'waste'} collection proof for review.`;
+            icon = 'fa-solid fa-briefcase';
+            notifType = 'manual';
+            targetUrl = `moderator_tasks.html?activity_id=${activity.id}`;
+        } else if (type === 'Mission') {
+            title = 'New Mission Submission';
+            details = `${user} submitted proof for Mission: ${activity.mission_title || 'N/A'}.`;
+            icon = 'fa-solid fa-star';
+            notifType = 'mission';
+            targetUrl = `moderator_tasks.html?activity_id=${activity.id}`;
+        } else {
+             return null; 
+        }
+
+        return {
+            id: activity.id,
+            title: title,
+            details: details,
+            icon: icon,
+            type: notifType,
+            created_at: activity.created_at,
+            targetUrl: targetUrl
+        };
+    }
+
+    function mapVerificationToNotification(request) {
+        const user = request.full_name || 'A New User';
+        return {
+            id: request.id,
+            title: 'New User Verification Request',
+            details: `${user} (${request.id_type || 'ID'}) submitted documents for review.`,
+            icon: 'fa-solid fa-id-card',
+            type: 'verification',
+            created_at: request.created_at,
+            targetUrl: `moderator_verify.html?request_id=${request.id}`
+        };
+    }
+
+    function renderNotifications(notifications) {
+        if (notifications.length === 0) {
+            NOTIF_CONTAINER.innerHTML = `
+                <div class="empty-state">
+                    <i class="fa-regular fa-bell"></i>
+                    <p>Wala pong pending requests for review.</p>
+                </div>
+            `;
+            return;
+        }
+        
+        const today = new Date().toDateString();
+        const yesterdayDate = new Date();
+        yesterdayDate.setDate(yesterdayDate.getDate() - 1);
+        const yesterdayString = yesterdayDate.toDateString();
+        
+        const groupedNotifs = { today: [], yesterday: [], older: [] };
+        
+        notifications.forEach(notif => {
+            const notifDate = new Date(notif.created_at).toDateString();
+            if (notifDate === today) {
+                groupedNotifs.today.push(notif);
+            } else if (notifDate === yesterdayString) {
+                groupedNotifs.yesterday.push(notif);
+            } else {
+                groupedNotifs.older.push(notif);
+            }
+        });
+
+        let htmlContent = '';
+
+        const renderGroup = (title, group) => {
+            if (group.length > 0) {
+                htmlContent += `<div class="date-header">${title}</div>`;
+                group.forEach(item => {
+                    htmlContent += `
+                        <div class="notify-card" onclick="window.location.href='${item.targetUrl}'">
+                            <div class="notify-icon type-${item.type}">
+                                <i class="${item.icon}"></i>
+                            </div>
+                            <div class="notify-info">
+                                <div class="notify-title">${item.title}</div>
+                                <div class="notify-details">${item.details}</div>
+                                <div class="notify-date">${formatDate(item.created_at)}</div>
+                            </div>
+                        </div>
+                    `;
+                });
+            }
+        };
+
+        renderGroup('Today', groupedNotifs.today);
+        renderGroup('Yesterday', groupedNotifs.yesterday);
+        renderGroup('Older Requests', groupedNotifs.older);
+
+        NOTIF_CONTAINER.innerHTML = htmlContent;
+    }
+
+    async function fetchAndRenderModeratorRequests() {
+        
+        try {
+            // 1. Fetch PENDING Activity Logs
+            const { data: activities, error: activityError } = await supabase
+                .from('activity_logs')
+                .select(`
+                    id, 
+                    activity_type, 
+                    waste_type, 
+                    mission_title, 
+                    created_at, 
+                    status,
+                    user_id 
+                `) 
+                .in('activity_type', ['Mission', 'Manual Activity'])
+                .eq('status', 'pending')
+                .order('created_at', { ascending: false });
+
+            if (activityError) {
+                throw new Error(`Failed to fetch Activities: ${activityError.message}`);
+            }
+            
+            // 2. Fetch PENDING Verification Requests
+            const { data: verifications, error: verificationError } = await supabase
+                .from('verification_requests')
+                .select('id, full_name, id_type, created_at, status') 
+                .eq('status', 'pending')
+                .order('created_at', { ascending: false });
+
+            if (verificationError) {
+                throw new Error(`Failed to fetch Verifications: ${verificationError.message}`);
+            }
+
+            // 3. I-MAP at Kumuha ng User Names gamit ang RPC (get_user_full_name)
+            const activitiesWithNames = await Promise.all(activities.map(async (activity) => {
+                let userName = 'Unknown User';
+                
+                // TAWAGIN ANG SECURITY DEFINER FUNCTION, na-ayos na ang parameter name
+                const { data: nameData, error: rpcError } = await supabase.rpc('get_user_full_name', { p_user_id: activity.user_id });
+                
+                if (nameData) {
+                    userName = nameData;
+                } else if (rpcError) {
+                    console.warn(`RPC error for user ${activity.user_id}:`, rpcError.message);
+                }
+                
+                // Idagdag ang full_name sa activity object
+                return { ...activity, full_name: userName };
+            }));
+
+            // 4. Map and Combine
+            const mappedActivities = activitiesWithNames.map(mapActivityToNotification).filter(notif => notif !== null);
+            const mappedVerifications = verifications.map(mapVerificationToNotification);
+            
+            let allNotifications = [...mappedActivities, ...mappedVerifications];
+            
+            // Sort combined list by created_at (newest first)
+            allNotifications.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+
+            // 5. Render the results
+            renderNotifications(allNotifications);
+
+        } catch (error) {
+            console.error("Critical error during fetch:", error);
+            
+            // Final Error state
+            NOTIF_CONTAINER.innerHTML = `
+                <div class="empty-state" style="color: darkred;">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                    <p>CRITICAL ERROR: Hindi ma-fetch ang data.</p>
+                    <p>Detalye: <strong>${error.message}</strong></p>
+                    <p>Tiyakin na ang **RPC function (get_user_full_name)** ay na-deploy nang tama at ang RLS policies ay naka-set.</p>
+                </div>`;
+        }
+    }
+
+    // Initialize the page
+    document.addEventListener('DOMContentLoaded', fetchAndRenderModeratorRequests);
+</script>
+
+</body>
+</html>

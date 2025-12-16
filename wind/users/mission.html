@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EcoTrack - Missions</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <style>
+        :root {
+            --primary-green: #02451A;
+            --accent-green: #00E676; 
+            --light-green-bg: #C8E6C9; 
+            --white: #ffffff;
+            --text-dark: #333;
+            --accent-yellow: #FFD700;
+            --card-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            
+            /* Button States */
+            --btn-pending: #FFA726; /* Orange */
+            --btn-done: #4CAF50;    /* Green */
+            --btn-disabled: #BDBDBD; /* Grey */
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Baloo Da 2', cursive;
+            background-color: #f4f7f6;
+            color: var(--text-dark);
+            min-height: 100vh;
+            padding-bottom: 90px;
+        }
+
+        .top-header {
+            position: sticky; top: 0; background-color: var(--white);
+            padding: 15px 20px; display: flex; justify-content: space-between;
+            align-items: center; box-shadow: 0 2px 10px rgba(0,0,0,0.05); z-index: 100;
+        }
+
+        .logo-text { color: var(--primary-green); font-size: 1.5rem; font-weight: 800; text-transform: uppercase; }
+        .header-right { display: flex; align-items: center; gap: 15px; }
+
+        .points-display {
+            display: flex; align-items: center; background-color: var(--primary-green);
+            color: white; padding: 5px 12px; border-radius: 20px;
+            font-weight: 700; font-size: 0.9rem; box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+        .points-display i { color: var(--accent-yellow); margin-right: 8px; font-size: 1.1rem; }
+        .notif-icon { font-size: 1.4rem; color: var(--primary-green); cursor: pointer; transition: transform 0.2s; }
+        .notif-icon:hover { transform: scale(1.1); }
+        
+        .main-container { padding: 20px; width: 100%; max-width: 600px; margin: 0 auto; }
+
+        .tabs-container { display: flex; justify-content: space-between; margin-bottom: 25px; gap: 10px; }
+        .tab-btn {
+            flex: 1; padding: 10px 0; border-radius: 25px;
+            border: 2px solid var(--primary-green); background: transparent;
+            color: var(--primary-green); font-family: 'Baloo Da 2', cursive;
+            font-weight: 700; font-size: 0.8rem; text-transform: uppercase;
+            cursor: pointer; text-align: center; text-decoration: none;
+        }
+        .tab-btn.active { background-color: var(--primary-green); color: white; }
+
+        .instruction-banner {
+            background-color: var(--white); border-radius: 15px; padding: 15px;
+            display: flex; align-items: center; justify-content: space-between;
+            margin-bottom: 20px; box-shadow: var(--card-shadow); border: 1px solid #eee; width: 100%; 
+        }
+        .instruction-text {
+            font-size: 0.8rem; font-weight: 700; color: var(--primary-green);
+            text-transform: uppercase; line-height: 1.3; max-width: 85%;
+        }
+        .history-link { color: var(--text-dark); font-size: 1.5rem; text-decoration: none; display: flex; align-items: center; }
+
+        .missions-wrapper {
+            background-color: #D1F2D3; border-radius: 20px; padding: 20px;
+            min-height: 400px; position: relative;
+        }
+
+        .mission-card {
+            background-color: var(--white); border-radius: 15px; padding: 20px;
+            margin-bottom: 15px; box-shadow: 0 4px 8px rgba(0,0,0,0.05);
+            display: flex; justify-content: space-between; align-items: center;
+        }
+
+        .mission-info { flex: 1; }
+        .mission-title { font-weight: 800; font-size: 1rem; text-transform: uppercase; margin-bottom: 8px; color: var(--text-dark); }
+        .mission-detail { font-size: 0.75rem; font-weight: 700; color: #555; margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.5px; }
+
+        .do-it-btn {
+            background-color: var(--accent-green); color: white; border: none;
+            padding: 10px 20px; border-radius: 10px; font-family: 'Baloo Da 2', cursive;
+            font-weight: 800; font-size: 0.9rem; text-transform: uppercase;
+            cursor: pointer; box-shadow: 0 2px 5px rgba(0,0,0,0.1); margin-left: 10px; white-space: nowrap;
+        }
+
+        /* Dynamic Status Styles */
+        .do-it-btn.pending { background-color: var(--btn-pending); cursor: default; opacity: 0.8; }
+        .do-it-btn.completed { background-color: var(--btn-done); cursor: default; }
+        .do-it-btn.disabled { background-color: var(--btn-disabled); cursor: not-allowed; }
+
+        .floating-add-btn {
+            position: fixed; bottom: 90px; right: 20px; width: 55px; height: 55px;
+            background-color: black; color: white; border-radius: 50%; display: flex;
+            justify-content: center; align-items: center; font-size: 1.7rem; cursor: pointer;
+            z-index: 999999; box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+        }
+
+        .bottom-nav-container { position: fixed; bottom: 20px; left: 0; width: 100%; display: flex; justify-content: center; z-index: 999; pointer-events: none; }
+        .bottom-nav { pointer-events: auto; background-color: var(--primary-green); width: 90%; max-width: 400px; height: 65px; border-radius: 35px; display: flex; justify-content: space-around; align-items: center; box-shadow: 0 5px 20px rgba(0,0,0,0.2); padding: 0 10px; }
+        .nav-item { color: rgba(255, 255, 255, 0.6); font-size: 1.4rem; text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 50px; height: 50px; border-radius: 50%; }
+        .nav-item:hover { color: white; }
+        .nav-item.active { color: var(--primary-green); background-color: white; transform: translateY(-5px); box-shadow: 0 4px 10px rgba(0,0,0,0.2); }
+
+        .empty-state { text-align: center; color: #666; margin-top: 50px; font-weight: 600; }
+
+        @media (min-width: 768px) {
+            .main-container { max-width: 900px; padding: 40px; }
+            .missions-wrapper { display: grid; grid-template-columns: repeat(auto-fill, minmax(350px, 1fr)); gap: 20px; }
+            .mission-card { margin-bottom: 0; flex-direction: column; align-items: flex-start; height: 100%; }
+            .do-it-btn { width: 100%; margin-left: 0; margin-top: 15px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="top-header">
+        <div class="logo-text">ECOTRACK</div>
+        <div class="header-right">
+            <div class="points-display"><i class="fa-solid fa-coins"></i> <span id="headerPoints">...</span></div>
+            
+            <i class="fa-solid fa-bell notif-icon" onclick="window.location.href='notification.html'"></i>
+        </div>
+    </div>
+
+    <div class="main-container">
+        <div class="tabs-container">
+            <a href="mission.html" class="tab-btn active">MISSION</a>
+            <a href="quiz.html" class="tab-btn">QUIZ</a>
+            <a href="leaderboard.html" class="tab-btn">LEADERBOARD</a>
+        </div>
+
+        <div class="instruction-banner">
+            <div class="instruction-text">GAWIN ANG MISSION UPANG MAG-EARN NG POINTS</div>
+            <a href="mission_history.html" class="history-link"><i class="fa-solid fa-clock-rotate-left instruction-icon"></i></a>
+        </div>
+
+        <div class="missions-wrapper" id="missionsContainer">
+            <div class="empty-state"><i class="fa-solid fa-spinner fa-spin"></i> Loading Missions...</div>
+        </div>
+    </div>
+
+    <div class="floating-add-btn" onclick="window.location.href='submit_history.html'">
+        <i class="fa-solid fa-plus"></i>
+    </div>
+
+    <div class="bottom-nav-container">
+        <nav class="bottom-nav">
+            <a href="feed.html" class="nav-item"><i class="fa-solid fa-list-ul"></i></a>
+            <a href="home_game.html" class="nav-item"><i class="fa-solid fa-gamepad"></i></a>
+            <a href="stat.html" class="nav-item"><i class="fa-solid fa-chart-simple"></i></a>
+            <a href="profile.html" class="nav-item"><i class="fa-regular fa-user"></i></a>
+        </nav>
+    </div>
+
+    <script>
+        // --- CONFIGURATION ---
+        const supabaseUrl = 'https://mkjtmkrtpgyclavfdirv.supabase.co';
+        const supabaseKey = 'sb_publishable_Qp0wsD7oPFqxETL6Eiar8g_Hca-_okH';
+        const supabase = window.supabase.createClient(supabaseUrl, supabaseKey);
+
+        let currentUser = null;
+
+        async function initPage() {
+            const { data: { session } } = await supabase.auth.getSession();
+            if (!session) { window.location.href = "login.html"; return; }
+            currentUser = session.user;
+
+            loadPoints();
+            fetchMissions();
+        }
+
+        async function loadPoints() {
+            // NOTE: Kung may user_data table kayo na nagho-hold ng total points, mas mabilis iyon.
+            // Pero okay na ito para sa simpleng pag-compute.
+            const { data } = await supabase
+                .from('activity_logs')
+                .select('points_earned')
+                .eq('user_id', currentUser.id);
+
+            if (data) {
+                const total = data.reduce((acc, curr) => acc + (curr.points_earned || 0), 0);
+                document.getElementById('headerPoints').innerText = total.toLocaleString();
+            }
+        }
+
+        async function fetchMissions() {
+            const container = document.getElementById('missionsContainer');
+            const today = new Date().toISOString().split('T')[0]; // Get current date in 'YYYY-MM-DD' format
+
+            // 1. Fetch User's Activity Logs (To check what they've done)
+            const { data: userLogs, error: logError } = await supabase
+                .from('activity_logs')
+                .select('mission_id, status')
+                .eq('user_id', currentUser.id)
+                .eq('activity_type', 'Mission'); // Only missions
+
+            if (logError) console.error("Log Error", logError);
+
+            // Create a Map for easier lookup: { missionId: 'status' }
+            const userMissionStatus = {};
+            if (userLogs) {
+                userLogs.forEach(log => {
+                    // **NEW LOGIC:** If the status is 'collected' (paid/complete), 
+                    // mark it as 'paid_collected' and skip further processing for this log.
+                    if (log.status === 'collected') {
+                        userMissionStatus[log.mission_id] = 'paid_collected';
+                        return; 
+                    }
+                    
+                    // Only record the current working status (pending, user completed, or rejected)
+                    if (log.status === 'pending' || log.status === 'completed' || log.status === 'rejected') {
+                        userMissionStatus[log.mission_id] = log.status;
+                    }
+                });
+            }
+
+            // 2. Fetch Available Missions from 'projects'
+            const { data: missions, error } = await supabase
+                .from('projects') 
+                .select('*')
+                .eq('type', 'Mission')
+                .eq('status', 'active')
+                .gte('end_date', today) 
+                .order('end_date', { ascending: true });
+
+            if (error) {
+                container.innerHTML = '<div class="empty-state">Error loading missions.</div>';
+                return;
+            }
+
+            if (!missions || missions.length === 0) {
+                container.innerHTML = '<div class="empty-state">No active missions available.</div>';
+                return;
+            }
+
+            container.innerHTML = '';
+            
+            missions.forEach(m => {
+                const userStatus = userMissionStatus[m.id];
+                
+                // **NEW FILTER:** If the user has already collected points for this mission, DO NOT DISPLAY it.
+                if (userStatus === 'paid_collected') {
+                    return; 
+                }
+                
+                // Final check for deadline (in case Supabase query skips the date part)
+                if (new Date(m.end_date) < new Date()) {
+                    return; // Skip missions past the deadline
+                }
+
+                const endDate = new Date(m.end_date).toLocaleDateString([], { month: 'short', day: 'numeric' });
+                
+                // Determine Button State based on User Logs
+                let btnHtml = '';
+                let cardClick = "";
+
+                if (userStatus === 'completed') {
+                    btnHtml = `<button class="do-it-btn completed" disabled>DONE</button>`;
+                } else if (userStatus === 'pending') {
+                    btnHtml = `<button class="do-it-btn pending" disabled>PENDING</button>`;
+                    cardClick = `onclick="goToPending('${m.id}')"`; 
+                } else if (userStatus === 'rejected') {
+                    // Allows user to try again if their previous submission was rejected
+                    btnHtml = `<button class="do-it-btn" onclick="goToProof('${m.id}', '${m.title}')">RETRY</button>`;
+                } else {
+                    // Status is null (not yet submitted)
+                    btnHtml = `<button class="do-it-btn" onclick="goToProof('${m.id}', '${m.title}')">DO IT</button>`;
+                }
+
+               const card = `
+                    <div class="mission-card" ${cardClick}>
+                        <div class="mission-info">
+                            <div class="mission-title">${m.title}</div>
+                            <div class="mission-detail">DESCRIPTION: ${m.description}</div>
+                            ${m.target_weight ? `<div class="mission-detail">TARGET: ${m.target_weight} kg of ${m.waste_material}</div>` : ''}
+                            <div class="mission-detail" style="color:var(--primary-green); font-size:0.85rem;">POINTS REWARD: ${m.total_points}</div>
+                            <div class="mission-detail">DEADLINE: ${endDate}</div>
+                        </div>
+                        ${btnHtml}
+                    </div>
+                `;
+                container.innerHTML += card;
+            });
+        }
+
+        function goToProof(missionId, missionTitle) {
+            localStorage.setItem('currentMissionId', missionId);
+            localStorage.setItem('currentMissionTitle', missionTitle);
+            window.location.href = 'mission_proof.html';
+        }
+
+        function goToPending(missionId) {
+            localStorage.setItem('currentMissionId', missionId);
+            window.location.href = "mission_qr.html";
+        }
+
+        initPage();
+    </script>
+</body>
+</html>

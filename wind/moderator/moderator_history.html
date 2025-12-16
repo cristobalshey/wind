@@ -1,0 +1,1217 @@
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>EcoTrack - Moderator History Log</title>
+
+    
+
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.29/jspdf.plugin.autotable.min.js"></script>
+
+
+
+    <style>
+
+        :root {
+
+            --primary-green: #02451A;
+
+            --accent-green: #00E676;
+
+            --light-green-bg: #C8E6C9; 
+
+            --bg-color: #f8f9fa;
+
+            --text-dark: #333;
+
+            --text-gray: #666;
+
+            --card-shadow: 0 4px 12px rgba(0,0,0,0.05);
+
+            --pdf-red: #d32f2f;
+
+            --status-collected: #4CAF50; /* Green for collected */
+
+            --status-failed: #E53935;    /* Red for failed */
+
+        }
+
+
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+
+
+        body {
+
+            font-family: 'Poppins', sans-serif;
+
+            background-color: var(--bg-color);
+
+            color: var(--text-dark);
+
+            padding-bottom: 90px;
+
+        }
+
+
+
+        /* --- HEADER & NAVIGATION (Retained) --- */
+
+        .header {
+
+            padding: 20px;
+
+            background: #fff;
+
+            box-shadow: 0 1px 5px rgba(0,0,0,0.05);
+
+            position: sticky; top: 0; z-index: 50;
+
+            display: flex; align-items: center; gap: 15px;
+
+        }
+
+
+
+        .back-icon {
+
+            font-size: 1.2rem; color: var(--text-dark); cursor: pointer;
+
+        }
+
+
+
+        .page-title {
+
+            font-size: 1.2rem;
+
+            font-weight: 800;
+
+            color: var(--primary-green);
+
+            text-transform: uppercase;
+
+        }
+
+
+
+        /* --- REPORT DOWNLOAD SECTION (Retained) --- */
+
+        .report-card {
+
+            background-color: var(--light-green-bg);
+
+            margin: 20px;
+
+            padding: 20px;
+
+            border-radius: 15px;
+
+            display: flex;
+
+            justify-content: space-between;
+
+            align-items: center;
+
+            box-shadow: var(--card-shadow);
+
+            border: 1px solid #A5D6A7;
+
+        }
+
+
+
+        .report-info h3 {
+
+            font-size: 1rem;
+
+            font-weight: 700;
+
+            color: #1b5e20;
+
+            margin-bottom: 4px;
+
+        }
+
+
+
+        .report-info p {
+
+            font-size: 0.8rem;
+
+            color: #388e3c;
+
+            font-weight: 500;
+
+        }
+
+
+
+        .btn-download {
+
+            background-color: #fff;
+
+            color: var(--pdf-red);
+
+            border: 2px solid var(--pdf-red);
+
+            padding: 10px 16px;
+
+            border-radius: 10px;
+
+            font-size: 0.85rem;
+
+            font-weight: 700;
+
+            cursor: pointer;
+
+            display: flex; align-items: center; gap: 6px;
+
+            transition: all 0.2s;
+
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+
+        }
+
+
+
+        .btn-download:active {
+
+            transform: scale(0.95);
+
+            background-color: var(--pdf-red);
+
+            color: #fff;
+
+        }
+
+
+
+        /* --- HISTORY LIST (Retained) --- */
+
+        .list-container {
+
+            padding: 0 20px;
+
+            max-width: 600px;
+
+            margin: 0 auto;
+
+        }
+
+        
+
+        .loading-text {
+
+            text-align: center;
+
+            color: var(--text-gray);
+
+            margin-top: 30px;
+
+            font-style: italic;
+
+        }
+
+
+
+        .date-label {
+
+            font-size: 0.85rem;
+
+            font-weight: 700;
+
+            color: #999;
+
+            margin: 20px 0 10px 0;
+
+            text-transform: uppercase;
+
+            letter-spacing: 0.5px;
+
+        }
+
+
+
+        .history-card {
+
+            background: #fff;
+
+            border-radius: 12px;
+
+            padding: 18px;
+
+            margin-bottom: 12px;
+
+            box-shadow: var(--card-shadow);
+
+            border: 1px solid #f0f0f0;
+
+            position: relative;
+
+            display: flex; justify-content: space-between; align-items: center;
+
+            border-left: 5px solid transparent; 
+
+        }
+
+        
+
+        .status-collected { border-left-color: var(--status-collected); }
+
+        .status-completed { border-left-color: var(--accent-green); }
+
+        .status-failed { border-left-color: var(--status-failed); }
+
+        .status-cancelled { border-left-color: #757575; }
+
+
+
+
+
+        .card-left {
+
+            display: flex; flex-direction: column;
+
+        }
+
+
+
+        .user-name {
+
+            font-size: 0.95rem;
+
+            font-weight: 700;
+
+            color: var(--text-dark);
+
+            margin-bottom: 2px;
+
+        }
+
+
+
+        .trans-id {
+
+            font-size: 0.75rem;
+
+            color: #999;
+
+            margin-bottom: 6px;
+
+        }
+
+
+
+        .waste-pill {
+
+            font-size: 0.75rem;
+
+            background: #e8f5e9;
+
+            color: var(--primary-green);
+
+            padding: 3px 8px;
+
+            border-radius: 6px;
+
+            font-weight: 600;
+
+            align-self: flex-start;
+
+            margin-top: 4px;
+
+        }
+
+        
+
+        .points-pill {
+
+            background: var(--accent-green);
+
+            color: #fff;
+
+        }
+
+
+
+
+
+        .card-right {
+
+            text-align: right;
+
+        }
+
+
+
+        .status-text {
+
+            color: var(--primary-green);
+
+            font-weight: 700;
+
+            font-size: 0.9rem;
+
+            display: flex; align-items: center; justify-content: flex-end; gap: 5px;
+
+        }
+
+        
+
+        .status-failed .status-text { color: var(--status-failed); }
+
+
+
+        .time-stamp {
+
+            font-size: 0.75rem;
+
+            color: #aaa;
+
+            margin-top: 4px;
+
+            display: block;
+
+        }
+
+
+
+        /* --- BOTTOM NAV (Retained) --- */
+
+        .bottom-nav {
+
+            position: fixed;
+
+            bottom: 0; left: 0; width: 100%;
+
+            background: #fff;
+
+            height: 70px;
+
+            display: flex;
+
+            justify-content: space-around;
+
+            align-items: center;
+
+            border-top: 1px solid #eee;
+
+            z-index: 100;
+
+        }
+
+
+
+        .nav-btn {
+
+            background: none; border: none;
+
+            display: flex; flex-direction: column; align-items: center;
+
+            justify-content: center;
+
+            cursor: pointer; color: #999;
+
+            text-decoration: none;
+
+            width: 60px;
+
+        }
+
+
+
+        .nav-btn i { font-size: 1.4rem; margin-bottom: 4px; }
+
+        .nav-btn span { font-size: 0.75rem; font-weight: 500; }
+
+
+
+        .nav-btn.active { color: var(--primary-green); }
+
+        .nav-btn.active i { transform: translateY(-2px); }
+
+        
+
+        /* --- MODERN POP-UP / MODAL STYLES --- */
+
+        .popup-overlay {
+
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+
+            background: rgba(0, 0, 0, 0.5);
+
+            display: none; /* Hidden by default */
+
+            justify-content: center; align-items: center;
+
+            z-index: 1000;
+
+            opacity: 0;
+
+            transition: opacity 0.3s;
+
+        }
+
+        
+
+        .popup-overlay.show {
+
+            display: flex;
+
+            opacity: 1;
+
+        }
+
+
+
+        .popup-content {
+
+            background: #fff;
+
+            padding: 30px;
+
+            border-radius: 15px;
+
+            width: 90%;
+
+            max-width: 350px;
+
+            text-align: center;
+
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+
+            transform: scale(0.9);
+
+            transition: transform 0.3s;
+
+        }
+
+        
+
+        .popup-overlay.show .popup-content {
+
+            transform: scale(1);
+
+        }
+
+
+
+        .popup-icon {
+
+            font-size: 3rem;
+
+            color: var(--status-collected);
+
+            margin-bottom: 15px;
+
+            animation: pulse 1s infinite alternate;
+
+        }
+
+        
+
+        .popup-icon.error {
+
+            color: var(--status-failed);
+
+        }
+
+
+
+        .popup-content h4 {
+
+            font-size: 1.2rem;
+
+            font-weight: 700;
+
+            color: var(--text-dark);
+
+            margin-bottom: 10px;
+
+        }
+
+
+
+        .popup-content p {
+
+            font-size: 0.9rem;
+
+            color: var(--text-gray);
+
+            margin-bottom: 20px;
+
+        }
+
+
+
+        .popup-close-btn {
+
+            background-color: var(--primary-green);
+
+            color: white;
+
+            border: none;
+
+            padding: 10px 20px;
+
+            border-radius: 8px;
+
+            font-size: 0.9rem;
+
+            font-weight: 600;
+
+            cursor: pointer;
+
+            width: 100%;
+
+            transition: background-color 0.2s;
+
+        }
+
+
+
+        .popup-close-btn:hover {
+
+            background-color: #013312;
+
+        }
+
+        
+
+        /* Keyframes for simple animation */
+
+        @keyframes pulse {
+
+            from { transform: scale(1); }
+
+            to { transform: scale(1.05); }
+
+        }
+
+
+
+    </style>
+
+</head>
+
+<body>
+
+
+
+    <div class="header">
+
+        <i class="fa-solid fa-arrow-left back-icon" onclick="window.location.href='moderator_tasks.html'"></i>
+
+        <div class="page-title">Tasks History</div>
+
+    </div>
+
+
+
+    <div class="report-card">
+
+        <div class="report-info">
+
+            <h3>Download History Report</h3>
+
+            <p id="report-period">Showing tasks handled by you.</p> 
+
+        </div>
+
+        <button class="btn-download" onclick="downloadReport(this)">
+
+            <i class="fa-solid fa-file-pdf"></i> Download
+
+        </button>
+
+    </div>
+
+
+
+    <div class="list-container" id="history-list-container">
+
+        <p class="loading-text"><i class="fa-solid fa-spinner fa-spin"></i> Loading past collections...</p>
+
+    </div>
+
+
+
+    <div class="bottom-nav">
+
+        <a href="moderator_dashboard.html" class="nav-btn">
+
+            <i class="fa-solid fa-house"></i>
+
+            <span>Home</span>
+
+        </a>
+
+        
+
+        <a href="moderator_tasks.html" class="nav-btn">
+
+            <i class="fa-solid fa-list-check"></i>
+
+            <span>Tasks</span>
+
+        </a>
+
+
+
+       
+
+
+
+        <a href="moderator_profile.html" class="nav-btn">
+
+            <i class="fa-solid fa-user"></i>
+
+            <span>Profile</span>
+
+        </a>
+
+    </div>
+
+    
+
+    <div class="popup-overlay" id="pdf-popup-overlay">
+
+        <div class="popup-content">
+
+            <i class="fa-solid fa-check-circle popup-icon" id="popup-icon"></i>
+
+            <h4 id="popup-title">Success!</h4>
+
+            <p id="popup-message">Your report has been successfully generated and downloaded.</p>
+
+            <button class="popup-close-btn" onclick="closePopup()">OK</button>
+
+        </div>
+
+    </div>
+
+
+
+    <script>
+
+        // --- SUPABASE CONFIGURATION ---
+
+        const supabaseUrl = 'https://mkjtmkrtpgyclavfdirv.supabase.co'; 
+
+        const supabaseKey = 'sb_publishable_Qp0wsD7oPFqxETL6Eiar8g_Hca-_okH'; 
+
+        const supabase = window.supabase.createClient(supabaseUrl, supabaseKey);
+
+
+
+        const statusStyleMap = {
+
+            'collected': { text: 'Collected', icon: 'fa-check-circle', class: 'status-collected' },
+
+            'completed': { text: 'Completed', icon: 'fa-trophy', class: 'status-completed' },
+
+            'failed': { text: 'Failed', icon: 'fa-times-circle', class: 'status-failed' },
+
+            'cancelled': { text: 'Cancelled', icon: 'fa-ban', class: 'status-cancelled' },
+
+        };
+
+
+
+        // --- POPUP FUNCTIONS ---
+
+        function showPopup(title, message, isError = false) {
+
+            const overlay = document.getElementById('pdf-popup-overlay');
+
+            const icon = document.getElementById('popup-icon');
+
+            
+
+            document.getElementById('popup-title').textContent = title;
+
+            document.getElementById('popup-message').textContent = message;
+
+
+
+            icon.className = 'popup-icon'; // Reset classes
+
+            if (isError) {
+
+                icon.classList.add('fa-triangle-exclamation', 'error');
+
+            } else {
+
+                icon.classList.add('fa-check-circle');
+
+            }
+
+            
+
+            overlay.classList.add('show');
+
+        }
+
+
+
+        function closePopup() {
+
+            document.getElementById('pdf-popup-overlay').classList.remove('show');
+
+        }
+
+        // ---------------------
+
+
+
+
+
+        /**
+
+         * Helper function to format timestamps into a readable date/time.
+
+         */
+
+        function formatTimestamp(timestamp) {
+
+            const date = new Date(timestamp);
+
+            const options = { 
+
+                month: 'short', day: 'numeric', year: 'numeric', 
+
+                hour: 'numeric', minute: '2-digit', hour12: true 
+
+            };
+
+            return date.toLocaleString('en-US', options);
+
+        }
+
+        
+
+        /**
+
+         * Renders a list of tasks, grouped by date. (Retained)
+
+         */
+
+        function renderHistory(history) {
+
+            const listContainer = document.getElementById('history-list-container');
+
+            listContainer.innerHTML = ''; 
+
+
+
+            if (!history || history.length === 0) {
+
+                listContainer.innerHTML = `
+
+                    <div style="text-align: center; margin-top: 50px;">
+
+                        <i class="fa-solid fa-box-open" style="font-size: 2rem; color: var(--text-gray);"></i>
+
+                        <p class="loading-text" style="font-size: 1rem; margin-top: 10px; font-style: normal;">
+
+                            No collection history found for your account.
+
+                        </p>
+
+                    </div>
+
+                `;
+
+                return;
+
+            }
+
+
+
+            const groupedHistory = {};
+
+            const today = new Date().toDateString();
+
+            const yesterday = new Date(new Date().setDate(new Date().getDate() - 1)).toDateString();
+
+
+
+            history.forEach(item => {
+
+                const itemDate = new Date(item.collected_at).toDateString();
+
+                
+
+                let groupLabel;
+
+                if (itemDate === today) {
+
+                    groupLabel = "Today";
+
+                } else if (itemDate === yesterday) {
+
+                    groupLabel = "Yesterday";
+
+                } else {
+
+                    groupLabel = new Date(item.collected_at).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+
+                }
+
+
+
+                if (!groupedHistory[groupLabel]) {
+
+                    groupedHistory[groupLabel] = [];
+
+                }
+
+                groupedHistory[groupLabel].push(item);
+
+            });
+
+
+
+            let historyHtml = '';
+
+            for (const dateLabel in groupedHistory) {
+
+                historyHtml += `<div class="date-label">${dateLabel}</div>`;
+
+                
+
+                groupedHistory[dateLabel].forEach(item => {
+
+                    const statusData = statusStyleMap[item.status] || { text: 'Unknown', icon: 'fa-question-circle', class: '' };
+
+                    const timeStamp = new Date(item.collected_at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
+
+                    
+
+                    const earnedPoints = item.points_earned || item.final_points_earned || 0; 
+
+
+
+                    historyHtml += `
+
+                        <div class="history-card ${statusData.class}">
+
+                            <div class="card-left">
+
+                                <span class="user-name">${item.user_name || 'Anonymous User'}</span>
+
+                                <span class="trans-id">Activity ID: #${item.activity_id}</span>
+
+                                <span class="waste-pill">${item.waste_details || 'N/A'} (${item.activity_type.toUpperCase()})</span>
+
+                                <span class="waste-pill points-pill">${earnedPoints} Points</span>
+
+                            </div>
+
+                            <div class="card-right">
+
+                                <div class="status-text">
+
+                                    <i class="fa-solid ${statusData.icon}"></i> ${statusData.text}
+
+                                </div>
+
+                                <span class="time-stamp">${timeStamp}</span>
+
+                            </div>
+
+                        </div>
+
+                    `;
+
+                });
+
+            }
+
+
+
+            listContainer.innerHTML = historyHtml;
+
+        }
+
+
+
+        /**
+
+         * Fetches task history for the current moderator from Supabase RPC. (Retained)
+
+         */
+
+        async function fetchHistory() {
+
+            const listContainer = document.getElementById('history-list-container');
+
+            listContainer.innerHTML = '<p class="loading-text"><i class="fa-solid fa-spinner fa-spin"></i> Fetching history...</p>';
+
+            
+
+            const { data: history, error } = await supabase
+
+                .rpc('get_moderator_history'); 
+
+            
+
+            if (error) {
+
+                console.error("Error fetching history:", error); 
+
+                // Changed from alert to modern pop-up
+
+                listContainer.innerHTML = `<p class="loading-text" style="color:var(--pdf-red); font-weight:700;">Error loading history. See console for details.</p>`;
+
+                showPopup("Error Loading History", "Please ensure the 'get_moderator_history' function is correctly created in Supabase.", true);
+
+                return;
+
+            }
+
+            
+
+            renderHistory(history);
+
+        }
+
+
+
+        /**
+
+         * Generates a PDF report from the displayed history data. (Updated with pop-up)
+
+         */
+
+        async function downloadReport(btn) {
+
+            const originalContent = btn.innerHTML;
+
+            
+
+            // Visual Feedback for Loading
+
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Generating...';
+
+            btn.disabled = true;
+
+            
+
+            const { data: history, error: rpcError } = await supabase.rpc('get_moderator_history'); 
+
+
+
+            if (rpcError || !history || history.length === 0) {
+
+                // Changed from alert to modern pop-up
+
+                const message = rpcError ? `RPC Error: ${rpcError.message}` : "No history data found to generate a report.";
+
+                showPopup("Report Failed", message, true);
+
+                
+
+                btn.innerHTML = originalContent;
+
+                btn.disabled = false;
+
+                return;
+
+            }
+
+            
+
+            try {
+
+                const { jsPDF } = window.jspdf;
+
+                const doc = new jsPDF();
+
+
+
+                // ... (PDF generation code - REMAINS THE SAME) ...
+
+                
+
+                // 1. Report Header
+
+                doc.setFontSize(18);
+
+                doc.setTextColor(2, 69, 26); 
+
+                doc.text("EcoTrack Moderator History Report", 14, 22);
+
+
+
+                // 2. Sub-details
+
+                doc.setFontSize(11);
+
+                doc.setTextColor(100);
+
+                doc.text(`Total Tasks Recorded: ${history.length}`, 14, 30);
+
+                doc.text(`Report Date: ${new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}`, 14, 36);
+
+
+
+                // 3. Prepare Table Data
+
+                const rows = history.map(item => {
+
+                    const collectedDate = formatTimestamp(item.collected_at).split(', ');
+
+                    const datePart = collectedDate[0];
+
+                    const timePart = collectedDate[2];
+
+                    
+
+                    const earnedPoints = item.points_earned || item.final_points_earned || 0; 
+
+                    
+
+                    return [
+
+                        datePart,
+
+                        timePart,
+
+                        `#${item.activity_id}`,
+
+                        item.user_name || 'N/A',
+
+                        `${item.waste_details || 'N/A'} (${item.activity_type.toUpperCase()})`,
+
+                        earnedPoints + ' Points',
+
+                        (statusStyleMap[item.status] && statusStyleMap[item.status].text) || item.status
+
+                    ];
+
+                });
+
+
+
+                // 4. Generate Table
+
+                doc.autoTable({
+
+                    startY: 45,
+
+                    head: [['Date', 'Time', 'ID', 'User', 'Activity Details', 'Points Earned', 'Status']],
+
+                    body: rows,
+
+                    theme: 'grid',
+
+                    headStyles: { fillColor: [2, 69, 26], fontStyle: 'bold' },
+
+                    styles: { fontSize: 8 }
+
+                });
+
+
+
+                // 5. Footer (Page Numbers)
+
+                const pageCount = doc.internal.getNumberOfPages();
+
+                for(let i = 1; i <= pageCount; i++) {
+
+                    doc.setPage(i);
+
+                    doc.setFontSize(8);
+
+                    doc.text('EcoTrack Official Generated Report', 14, doc.internal.pageSize.height - 10);
+
+                }
+
+
+
+                // 6. Save File
+
+                doc.save(`Moderator_History_${new Date().toISOString().slice(0, 10)}.pdf`);
+
+
+
+                // Reset Button and show success pop-up
+
+                btn.innerHTML = originalContent;
+
+                btn.disabled = false;
+
+                showPopup("Success!", "Your history report has been successfully generated and downloaded as a PDF.");
+
+
+
+            } catch (error) {
+
+                console.error("PDF Generation Error:", error);
+
+                // Changed from alert to modern pop-up
+
+                showPopup("PDF Generation Error", "An error occurred while creating the PDF report. Please try again.", true);
+
+                
+
+                btn.innerHTML = originalContent;
+
+                btn.disabled = false;
+
+            }
+
+        }
+
+        
+
+        // Initialize the page on load
+
+        document.addEventListener('DOMContentLoaded', () => {
+
+            supabase.auth.getSession().then(({ data: { session } }) => {
+
+                if (session) {
+
+                    fetchHistory();
+
+                } else {
+
+                    console.error("User not authenticated.");
+
+                    document.getElementById('history-list-container').innerHTML = `<p class="loading-text" style="color:var(--pdf-red); font-weight:700;">Please log in to view history.</p>`;
+
+                }
+
+            });
+
+        });
+
+    </script>
+
+
+
+</body>
+
+</html>

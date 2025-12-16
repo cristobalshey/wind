@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EcoTrack - Verification Step 3</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <style>
+        :root { --primary-green: #02451A; --white: #ffffff; --text-dark: #333; --light-grey-bg: #f4f7f6; }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Baloo Da 2', cursive; background-color: var(--light-grey-bg); min-height: 100vh; padding: 20px; display: flex; flex-direction: column; align-items: center; }
+        .header { width: 100%; max-width: 600px; display: flex; align-items: center; margin-bottom: 20px; }
+        .back-btn { font-size: 1.2rem; color: var(--text-dark); margin-right: 15px; cursor: pointer; }
+        .title { font-size: 1.2rem; font-weight: 800; color: var(--primary-green); text-transform: uppercase; }
+        .container { width: 100%; max-width: 600px; }
+        .step-indicator { display: flex; justify-content: center; gap: 10px; margin-bottom: 20px; }
+        .step-dot { width: 10px; height: 10px; border-radius: 50%; background: #ccc; }
+        .step-dot.active { background: var(--primary-green); width: 30px; border-radius: 5px; }
+        
+        .camera-box { 
+            width: 100%; height: 350px; background: #000; border-radius: 15px; position: relative; 
+            overflow: hidden; display: flex; justify-content: center; align-items: center; 
+            margin-bottom: 15px; border: 3px dashed #ccc; cursor: pointer;
+        }
+        .camera-box.active { border: none; cursor: default; }
+        
+        video { width: 100%; height: 100%; object-fit: cover; display: none; transform: scaleX(-1); }
+        .captured-img { width: 100%; height: 100%; object-fit: cover; display: none; position: absolute; z-index: 10; }
+        .placeholder { color: white; text-align: center; z-index: 5; }
+        .placeholder i { font-size: 2.5rem; margin-bottom: 10px; color: #ccc; }
+
+        .controls { display: none; gap: 10px; justify-content: center; width: 100%; }
+        .cam-btn { padding: 8px 20px; border-radius: 20px; border: none; font-weight: 700; cursor: pointer; font-family: inherit; }
+        .capture-btn { background: white; color: var(--text-dark); }
+        .retake-btn { background: #FFEBEE; color: #D32F2F; display: none; }
+
+        .submit-btn { background: var(--primary-green); color: white; width: 100%; padding: 15px; border: none; border-radius: 15px; font-weight: 800; margin-top: 20px; cursor: pointer; transition: 0.3s; }
+        .submit-btn:disabled { background: #ccc; cursor: not-allowed; }
+        #hidden-canvas { display: none; }
+        .swal2-popup { font-family: 'Baloo Da 2', cursive !important; }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <a href="v2.html" class="back-btn"><i class="fa-solid fa-arrow-left"></i></a>
+        <div class="title">Verification (3/3)</div>
+    </div>
+
+    <div class="container">
+        <div class="step-indicator">
+            <div class="step-dot"></div><div class="step-dot"></div><div class="step-dot active"></div>
+        </div>
+
+        <div class="camera-box" id="camera-box" onclick="startCamera()">
+            <video id="video" autoplay playsinline></video>
+            <img id="img-result" class="captured-img">
+            <div class="placeholder" id="placeholder">
+                <i class="fa-solid fa-camera-rotate"></i>
+                <div>Tap to Start Camera</div>
+            </div>
+        </div>
+
+        <div class="controls" id="controls">
+            <button class="cam-btn retake-btn" id="retakeBtn" onclick="retake()">Retake</button>
+            <button class="cam-btn capture-btn" id="captureBtn" onclick="capture()">Capture</button>
+        </div>
+
+        <button class="submit-btn" id="submitBtn" onclick="finalSubmit()" disabled>Submit Verification</button>
+    </div>
+
+    <canvas id="hidden-canvas"></canvas>
+
+    <script>
+        const supabase = window.supabase.createClient('https://mkjtmkrtpgyclavfdirv.supabase.co', 'sb_publishable_Qp0wsD7oPFqxETL6Eiar8g_Hca-_okH');
+        
+        let stream = null;
+        let selfieBlob = null;
+        let existingSelfieUrl = null;
+        let existingRecordId = null; // To check if we need to Update or Insert
+
+        const video = document.getElementById('video');
+        const canvas = document.getElementById('hidden-canvas');
+        const img = document.getElementById('img-result');
+        const submitBtn = document.getElementById('submitBtn');
+
+        // --- 1. INITIALIZE ---
+        async function initPage() {
+            const { data: { session } } = await supabase.auth.getSession();
+            if(!session) {
+                window.location.href = "login.html";
+                return;
+            }
+            if(!localStorage.getItem('verify_idUrl')) {
+                window.location.href = "v2.html";
+                return;
+            }
+
+            // Load Database Data
+            await loadFromDatabase(session.user.id);
+        }
+
+        // --- 2. LOAD DATA ---
+        async function loadFromDatabase(userId) {
+            try {
+                const { data, error } = await supabase
+                    .from('verification_requests')
+                    .select('id, selfie_image_url')
+                    .eq('user_id', userId)
+                    .order('created_at', { ascending: false })
+                    .limit(1)
+                    .single();
+
+                if (data) {
+                    existingRecordId = data.id; // Save ID for UPDATE logic
+                    
+                    if (data.selfie_image_url) {
+                        existingSelfieUrl = data.selfie_image_url;
+                        img.src = existingSelfieUrl;
+                        img.style.display = 'block';
+                        
+                        // Update UI
+                        document.getElementById('placeholder').style.display = 'none';
+                        document.getElementById('camera-box').classList.add('active');
+                        document.getElementById('controls').style.display = 'flex';
+                        document.getElementById('captureBtn').style.display = 'none';
+                        document.getElementById('retakeBtn').style.display = 'block';
+                        submitBtn.disabled = false; // Enable submit
+                        submitBtn.innerText = "Update Verification";
+                    }
+                }
+            } catch (err) {
+                console.log("No existing selfie found.");
+            }
+        }
+
+        // --- 3. CAMERA LOGIC ---
+        async function startCamera() {
+            if (selfieBlob || (existingSelfieUrl && img.style.display === 'block')) return; 
+            
+            try {
+                stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
+                video.srcObject = stream;
+                video.style.display = 'block';
+                document.getElementById('placeholder').style.display = 'none';
+                document.getElementById('camera-box').classList.add('active');
+                document.getElementById('controls').style.display = 'flex';
+                document.getElementById('captureBtn').style.display = 'block';
+                document.getElementById('retakeBtn').style.display = 'none';
+            } catch (e) { alert("Camera access needed."); }
+        }
+
+        function capture() {
+            if(!stream) return;
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            const ctx = canvas.getContext('2d');
+            ctx.translate(canvas.width, 0); 
+            ctx.scale(-1, 1);
+            ctx.drawImage(video, 0, 0);
+            
+            canvas.toBlob(blob => {
+                selfieBlob = blob;
+                img.src = URL.createObjectURL(blob);
+                img.style.display = 'block';
+                video.style.display = 'none';
+                document.getElementById('captureBtn').style.display = 'none';
+                document.getElementById('retakeBtn').style.display = 'block';
+                submitBtn.disabled = false;
+                
+                // Clear existing URL reference because user took a new photo
+                existingSelfieUrl = null;
+
+                stream.getTracks().forEach(t => t.stop());
+            }, 'image/png');
+        }
+
+        function retake() {
+            selfieBlob = null;
+            existingSelfieUrl = null;
+            img.style.display = 'none';
+            submitBtn.disabled = true;
+            startCamera();
+        }
+
+        // --- 4. FINAL SUBMIT (INSERT OR UPDATE) ---
+        async function finalSubmit() {
+            if (submitBtn.disabled) return;
+
+            submitBtn.innerText = existingRecordId ? "Updating..." : "Finalizing...";
+            submitBtn.disabled = true;
+
+            try {
+                const { data: { user } } = await supabase.auth.getUser();
+                let finalSelfieUrl = existingSelfieUrl;
+
+                // A. Upload New Selfie IF User Took One
+                if (!existingSelfieUrl && selfieBlob) {
+                    const fileName = `selfie_${user.id}_${Date.now()}`;
+                    const { error: uploadError } = await supabase.storage.from('id_proofs').upload(fileName, selfieBlob);
+                    if (uploadError) throw uploadError;
+
+                    const { data: { publicUrl } } = supabase.storage.from('id_proofs').getPublicUrl(fileName);
+                    finalSelfieUrl = publicUrl;
+                }
+
+                // B. Gather Data
+                const submissionData = {
+                    user_id: user.id,
+                    full_name: localStorage.getItem('verify_fullName'),
+                    dob: localStorage.getItem('verify_dob'),
+                    address: localStorage.getItem('verify_address'),
+                    contact_number: localStorage.getItem('verify_contact'),
+                    id_image_url: localStorage.getItem('verify_idUrl'),
+                    id_type: localStorage.getItem('verify_idType'),
+                    selfie_image_url: finalSelfieUrl,
+                    status: 'pending'
+                };
+
+                let dbError;
+
+                // C. UPDATE or INSERT logic
+                if (existingRecordId) {
+                    // Update existing record
+                    const { error } = await supabase
+                        .from('verification_requests')
+                        .update(submissionData)
+                        .eq('id', existingRecordId);
+                    dbError = error;
+                } else {
+                    // Insert new record
+                    const { error } = await supabase
+                        .from('verification_requests')
+                        .insert(submissionData);
+                    dbError = error;
+                }
+
+                if (dbError) throw dbError;
+
+                // D. Success
+                localStorage.clear(); 
+                Swal.fire({
+                    icon: 'success', 
+                    title: existingRecordId ? 'Updated!' : 'Sent!', 
+                    text: 'Your verification has been submitted.', 
+                    confirmButtonColor: '#02451A'
+                }).then(() => window.location.href = "profile.html");
+
+            } catch (err) {
+                console.error(err);
+                Swal.fire({ icon: 'error', title: 'Error', text: err.message });
+                submitBtn.innerText = "Submit Verification";
+                submitBtn.disabled = false;
+            }
+        }
+
+        window.addEventListener('beforeunload', () => { if(stream) stream.getTracks().forEach(t => t.stop()); });
+        
+        // Start Init
+        initPage();
+    </script>
+</body>
+</html>

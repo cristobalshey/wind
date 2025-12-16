@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EcoTrack - Recycle Submission</title>
+    
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        :root {
+            --primary-green: #02451A;
+            --accent-green: #00E676; 
+            --white: #ffffff;
+            --text-dark: #333;
+            --light-grey-bg: #f4f7f6;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Baloo Da 2', cursive;
+            background-color: var(--light-grey-bg);
+            color: var(--text-dark);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .top-header {
+            background-color: var(--white);
+            padding: 15px 20px;
+            display: flex;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            width: 100%;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .back-btn { font-size: 1.2rem; color: var(--text-dark); margin-right: 15px; cursor: pointer; text-decoration: none; }
+        .header-title { font-size: 1.2rem; font-weight: 800; color: var(--primary-green); text-transform: uppercase; }
+
+        .content-container {
+            padding: 20px; flex: 1; display: flex; flex-direction: column;
+            align-items: center; max-width: 500px; width: 100%;
+        }
+
+        .form-container {
+            width: 100%; background: var(--white); padding: 20px;
+            border-radius: 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); margin-bottom: 20px;
+        }
+
+        .form-group { margin-bottom: 15px; }
+        .form-label { font-size: 0.9rem; font-weight: 800; color: var(--primary-green); margin-bottom: 5px; display: block; text-transform: uppercase; }
+
+        .form-control {
+            width: 100%; padding: 12px; border: 2px solid #eee;
+            border-radius: 12px; font-family: inherit; font-size: 1rem; outline: none;
+            background-color: #fafafa; transition: border-color 0.2s;
+        }
+
+        .form-control:focus { border-color: var(--primary-green); }
+
+        /* Style for Points Display */
+        #estimatedPoints {
+            font-size: 1.8rem; 
+            font-weight: 800; 
+            color: var(--accent-green); 
+            background: #e8ffe9; /* Very light green background */
+            padding: 10px 15px; 
+            border-radius: 12px;
+            text-align: center;
+            border: 1px solid #c8e6c9;
+        }
+
+        .camera-box {
+            width: 100%; aspect-ratio: 1/1; background-color: #000;
+            border-radius: 20px; position: relative; overflow: hidden;
+            display: flex; justify-content: center; align-items: center;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        #camera-video, #captured-photo { width: 100%; height: 100%; object-fit: cover; }
+        #captured-photo { position: absolute; top: 0; left: 0; display: none; z-index: 10; }
+
+        .camera-placeholder {
+            position: absolute; width: 100%; height: 100%;
+            background-color: #eee; display: flex; flex-direction: column;
+            justify-content: center; align-items: center; z-index: 5; color: #888; cursor: pointer;
+        }
+
+        .camera-controls {
+            position: absolute; bottom: 20px; width: 100%;
+            display: flex; justify-content: center; align-items: center; z-index: 20; gap: 20px;
+        }
+
+        .shutter-btn {
+            width: 65px; height: 65px; border-radius: 50%; background-color: white;
+            border: 5px solid rgba(255,255,255,0.3); cursor: pointer; display: none;
+        }
+
+        .action-btn-small {
+            background-color: rgba(0,0,0,0.6); color: white; border: 1.5px solid white;
+            padding: 8px 20px; border-radius: 20px; font-size: 0.8rem; font-weight: 700; cursor: pointer; display: none;
+        }
+
+        .submit-btn {
+            background-color: var(--primary-green); color: var(--white);
+            width: 100%; padding: 16px; border: none; border-radius: 15px;
+            font-weight: 800; text-transform: uppercase; cursor: pointer;
+            margin-top: 25px; box-shadow: 0 4px 12px rgba(2, 69, 26, 0.2);
+            transition: all 0.3s; opacity: 0.5; pointer-events: none;
+        }
+
+        .submit-btn.active { opacity: 1; pointer-events: auto; }
+    </style>
+</head>
+<body>
+
+    <div class="top-header">
+        <a href="submit_history.html" class="back-btn"><i class="fa-solid fa-arrow-left"></i></a>
+        <div class="header-title">Recycle Submission</div>
+    </div>
+
+    <div class="content-container">
+        <div class="form-container">
+            <div class="form-group">
+                <label class="form-label">Description (Uri ng Kalakal)</label>
+                <select id="itemDesc" class="form-control" onchange="validateForm()">
+                    <option value="" disabled selected>Pumili ng Item...</option>
+                    
+                    <optgroup label="PAPER (Papel)">
+                        <option value="White (Used) Paper">Puting Papel (Used)</option>
+                        <option value="Corrugated Cardboard">Karton (Corrugated)</option>
+                        <option value="Newspaper">Dyaryo</option>
+                        <option value="Mixed Paper">Mixed Paper</option>
+                        <option value="Cardboard (informal)">Karton (Informal)</option>
+                    </optgroup>
+
+                    <optgroup label="PLASTIC (Plastik)">
+                        <option value="PET Bottles (clean)">PET Bottles (Malinis)</option>
+                        <option value="PET Bottles (unclean)">PET Bottles (Marumi)</option>
+                        <option value="HDPE (Sibakin) Plastic">HDPE (Sibakin) Plastic</option>
+                        <option value="LDPE Plastic (lids)">LDPE Plastic (Lids/Takip)</option>
+                        <option value="Engineering Plastics">Engineering Plastics</option>
+                        <option value="Hard Plastic (sibak, informal)">Hard Plastic (Sibak)</option>
+                        <option value="Plastic Bottles (informal)">Plastic Bottles (Informal)</option>
+                        <option value="Plastic Sachet">Plastic Sachet</option>
+                    </optgroup>
+
+                    <optgroup label="METAL (Bakal/Tanso)">
+                        <option value="Aluminum Cans">Aluminum Cans (Lata)</option>
+                        <option value="Copper Wire">Copper Wire (Tanso)</option>
+                        <option value="Steel (Iron alloys)">Steel (Bakal)</option>
+                        <option value="Stainless Steel">Stainless Steel</option>
+                        <option value="Tin Cans">Tin Cans</option>
+                        <option value="Scrap Metal (general)">Scrap Metal (General)</option>
+                    </optgroup>
+
+                    <optgroup label="GLASS (Bote)">
+                        <option value="Glass Cullets (bubog)">Glass Cullets (Bubog)</option>
+                    </optgroup>
+
+                    <optgroup label="OTHERS">
+                        <option value="Car Batteries">Car Batteries</option>
+                        <option value="E-Waste">Electronic Waste (E-Waste)</option>
+                    </optgroup>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Estimated Weight (kg)</label>
+                <input type="number" id="itemWeight" class="form-control" placeholder="Ex: 1.5" step="0.1" min="0" oninput="validateForm()">
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Estimated Points (Max)</label>
+                <div id="estimatedPoints">0 Points</div>
+            </div>
+        </div>
+
+        <div class="camera-box">
+            <video id="camera-video" autoplay playsinline></video>
+            <img id="captured-photo" alt="Captured Proof">
+            <div class="camera-placeholder" id="camera-placeholder" onclick="startCamera()">
+                <i class="fa-solid fa-camera" style="font-size: 3rem; margin-bottom: 10px;"></i>
+                <span style="font-weight: 700;">Take Photo of Waste</span>
+            </div>
+            <div class="camera-controls">
+                <button class="action-btn-small" id="retakeBtn" onclick="retakePhoto()">RETAKE</button>
+                <div class="shutter-btn" id="shutterBtn" onclick="takePhoto()"></div>
+            </div>
+        </div>
+
+        <canvas id="camera-canvas" style="display: none;"></canvas>
+        <button class="submit-btn" id="submitBtn" onclick="submitProof()">Submit</button>
+    </div>
+
+    <script>
+        const supabaseUrl = 'https://mkjtmkrtpgyclavfdirv.supabase.co';
+        const supabaseKey = 'sb_publishable_Qp0wsD7oPFqxETL6Eiar8g_Hca-_okH';
+        const supabase = window.supabase.createClient(supabaseUrl, supabaseKey);
+
+        const video = document.getElementById('camera-video');
+        const photo = document.getElementById('captured-photo');
+        const placeholder = document.getElementById('camera-placeholder');
+        const shutterBtn = document.getElementById('shutterBtn');
+        const retakeBtn = document.getElementById('retakeBtn');
+        const submitBtn = document.getElementById('submitBtn');
+        const itemDesc = document.getElementById('itemDesc');
+        const itemWeight = document.getElementById('itemWeight');
+        const estimatedPointsDisplay = document.getElementById('estimatedPoints'); 
+        
+        let stream = null, imageBlob = null, currentUser = null;
+
+        // --- WASTE POINTS CONFIGURATION BASED ON PROVIDED TABLE ---
+        const WASTE_RATES = {
+            // PAPER
+            "White (Used) Paper": 80,
+            "Corrugated Cardboard": 20,
+            "Newspaper": 40,
+            "Mixed Paper": 10,
+            "Cardboard (informal)": 40,
+
+            // PLASTIC
+            "PET Bottles (clean)": 160,
+            "PET Bottles (unclean)": 120,
+            "HDPE (Sibakin) Plastic": 10,
+            "LDPE Plastic (lids)": 50,
+            "Engineering Plastics": 100,
+            "Hard Plastic (sibak, informal)": 150,
+            "Plastic Bottles (informal)": 100,
+            "Plastic Sachet": 20,
+
+            // METAL & OTHERS
+            "Aluminum Cans": 50,
+            "Copper Wire": 1500,
+            "Steel (Iron alloys)": 90,
+            "Stainless Steel": 600,
+            "Tin Cans": 30,
+            "Scrap Metal (general)": 140,
+            "Glass Cullets (bubog)": 10,
+            "Car Batteries": 140,
+            "E-Waste": 100
+        };
+        // ---------------------------------------
+
+        async function init() {
+            const { data: { session } } = await supabase.auth.getSession();
+            if (!session) { window.location.href = "login.html"; return; }
+            currentUser = session.user;
+        }
+
+        function validateForm() {
+            const weightVal = parseFloat(itemWeight.value) || 0;
+            const wasteValue = itemDesc.value;
+            let currentPoints = 0;
+
+            if (wasteValue && weightVal > 0) {
+                const pointsPerKg = WASTE_RATES[wasteValue] || 0;
+                currentPoints = Math.round(weightVal * pointsPerKg);
+            }
+
+            // Display the calculated points to the user
+            estimatedPointsDisplay.innerText = `${currentPoints.toLocaleString()} Points`;
+
+            // Check form validity for enabling submit button
+            const isFilled = itemDesc.value !== "" && weightVal > 0 && imageBlob !== null;
+            if (isFilled) submitBtn.classList.add('active');
+            else submitBtn.classList.remove('active');
+        }
+
+        async function startCamera() {
+            try {
+                stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+                video.srcObject = stream;
+                placeholder.style.display = 'none';
+                shutterBtn.style.display = 'flex';
+            } catch (err) { alert("Camera access denied."); }
+        }
+
+        function takePhoto() {
+            const canvas = document.getElementById('camera-canvas');
+            canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+            canvas.getContext('2d').drawImage(video, 0, 0);
+            canvas.toBlob(blob => {
+                imageBlob = blob;
+                photo.src = URL.createObjectURL(blob);
+                photo.style.display = 'block';
+                video.pause();
+                shutterBtn.style.display = 'none';
+                retakeBtn.style.display = 'block';
+                validateForm();
+            }, 'image/jpeg', 0.8);
+        }
+
+        function retakePhoto() {
+            photo.style.display = 'none';
+            video.play();
+            shutterBtn.style.display = 'flex';
+            retakeBtn.style.display = 'none';
+            imageBlob = null;
+            validateForm();
+        }
+async function submitProof() {
+            if (!imageBlob || !currentUser || !itemDesc.value || !itemWeight.value) return;
+            
+            submitBtn.innerText = "Processing...";
+            submitBtn.classList.remove('active');
+
+            const wasteValue = itemDesc.value; 
+            const wasteName = itemDesc.options[itemDesc.selectedIndex].text; 
+            const weightVal = parseFloat(itemWeight.value);
+            
+            // Gumawa ng random code na magsisilbing manual_ref_id at ID ng manual_activities table
+            const randomCode = `MM-${Math.floor(10000 + Math.random() * 90000)}`;
+
+            // Calculate Points Allocated
+            const pointsPerKg = WASTE_RATES[wasteValue] || 0;
+            const pointsAllocated = Math.round(weightVal * pointsPerKg); 
+            const qrDataString = `EcoTrack|Manual|${currentUser.id}|${randomCode}|${weightVal}`;
+
+            try {
+                // 1. Storage Upload
+                const fileName = `manual_${Date.now()}.jpg`;
+                const { error: upErr } = await supabase.storage.from('mission_proofs').upload(fileName, imageBlob);
+                if (upErr) throw upErr;
+                const { data: urlData } = supabase.storage.from('mission_proofs').getPublicUrl(fileName);
+
+                // 2. Insert into activity_logs
+                const { data: log, error: logErr } = await supabase.from('activity_logs').insert({
+                    user_id: currentUser.id,
+                    activity_type: 'Manual Activity', 
+                    mission_title: 'Manual Waste Submission', 
+                    waste_type: wasteName,
+                    weight: weightVal, 
+                    proof_url: urlData.publicUrl,
+                    status: 'pending',
+                    qr_data: qrDataString, 
+                    points_allocated: pointsAllocated,
+                    manual_ref_id: randomCode, 
+                    // mission_id is omitted/NULL
+                }).select('id').single();
+
+                if (logErr) throw logErr;
+                
+                // 3. Insert into manual_activities (for moderator app verification)
+                const { error: manualErr } = await supabase.from('manual_activities').insert({
+                    id: randomCode, // Use randomCode (MM-XXXXX) as the primary key
+                    activity_log_id: log.id, // Use the new log ID for back-reference
+                    user_id: currentUser.id,
+                    qr_code: qrDataString,
+                    waste_type: wasteName,
+                    estimated_weight: weightVal,
+                });
+
+                if (manualErr) throw manualErr;
+
+                localStorage.setItem('last_manual_id', log.id);
+                
+                // Display the QR data string to the user
+                await Swal.fire({
+                    title: 'Submission Successful!',
+                    html: `Ito ang iyong Verification Code (QR Data): <strong>${qrDataString}</strong><br><br>Ipakita ito sa moderator para sa verification at final weighing.`,
+                    icon: 'success',
+                    confirmButtonText: 'I-generate ang QR Code'
+                });
+
+                window.location.href = "submit_qr.html";
+
+            } catch (err) {
+                Swal.fire({
+                    title: 'Error', 
+                    text: `Failed to submit manual activity: ${err.message}`, 
+                    icon: 'error'
+                });
+                submitBtn.innerText = "Submit";
+                submitBtn.classList.add('active');
+            }
+        }
+        init();
+    </script>
+</body>
+</html>

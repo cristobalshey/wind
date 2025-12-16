@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>EcoTrack - Eco Catcher Game</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@400;500;600;700;800&family=Press+Start+2P&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <style>
+        /* ... (Your existing CSS remains exactly the same) ... */
+        :root { --primary-green: #02451A; --light-green: #E8F5E9; --bg-color: #f4f7f6; --text-dark: #333; --white: #ffffff; --accent-yellow: #FFD700; }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Baloo Da 2', cursive; background-color: var(--bg-color); color: var(--text-dark); height: 100vh; overflow: hidden; display: flex; flex-direction: column; user-select: none; }
+        .top-header { background-color: rgba(255, 255, 255, 0.9); backdrop-filter: blur(10px); padding: 10px 20px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 10px rgba(0,0,0,0.1); z-index: 100; height: 70px; }
+        .logo-text { color: var(--primary-green); font-size: 1.4rem; font-weight: 800; text-transform: uppercase; }
+        .points-display { display: flex; align-items: center; background-color: var(--primary-green); color: white; padding: 5px 12px; border-radius: 20px; font-weight: 700; font-size: 0.9rem; box-shadow: 0 2px 5px rgba(0,0,0,0.2); }
+        .points-display i { color: var(--accent-yellow); margin-right: 8px; font-size: 1.1rem; }
+        .game-container { flex: 1; position: relative; background: url('images/outdoor.png') no-repeat center center; background-size: cover; overflow: hidden; touch-action: none; cursor: pointer; }
+        .game-overlay-bg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.1); pointer-events: none; }
+        .score-board { position: absolute; top: 20px; left: 50%; transform: translateX(-50%); background-color: rgba(255, 255, 255, 0.95); padding: 8px 20px; border-radius: 20px; font-size: 1.1rem; font-weight: 800; color: var(--primary-green); box-shadow: 0 4px 10px rgba(0,0,0,0.2); z-index: 50; border: 2px solid var(--primary-green); }
+        #playerContainer { position: absolute; bottom: 20px; left: 0; width: 120px; height: 300px; z-index: 10; pointer-events: none; transform-origin: bottom center; transition: transform 0.1s; }
+        .character-img { position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); height: 100%; width: auto; z-index: 0; filter: drop-shadow(0 5px 5px rgba(0,0,0,0.5)); image-rendering: pixelated; }
+        .trash-bin-group { position: absolute; bottom: 40px; left: 50%; transform: translateX(-50%); text-align: center; z-index: 2; width: 100px; }
+        .bin-icon { font-size: 5rem; color: #444; transition: transform 0.1s; filter: drop-shadow(0 4px 4px rgba(0,0,0,0.4)); opacity: 0; }
+        .bin-icon.catch { transform: scale(1.2); color: var(--primary-green); }
+        .falling-item { position: absolute; font-size: 3.5rem; filter: drop-shadow(0 6px 8px rgba(0,0,0,0.3)); top: -60px; z-index: 9999; }
+        .floating-points { position: absolute; color: var(--accent-yellow); font-weight: 900; font-size: 1.5rem; text-shadow: 0 2px 4px rgba(0,0,0,0.5); pointer-events: none; animation: floatUp 0.8s ease-out forwards; z-index: 20; }
+        @keyframes floatUp { 0% { transform: translateY(0) scale(1); opacity: 1; } 100% { transform: translateY(-50px) scale(1.2); opacity: 0; } }
+        .start-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 900; color: white; text-shadow: 0 2px 4px rgba(0,0,0,0.8); text-align: center; }
+        .start-overlay.hidden { display: none; }
+        .start-title { font-size: 2.5rem; font-weight: 800; margin-bottom: 10px; color: var(--accent-yellow); }
+        .start-hint { font-size: 1.2rem; animation: pulse 1.5s infinite; background: var(--primary-green); padding: 10px 20px; border-radius: 20px; box-shadow: 0 4px 10px rgba(0,0,0,0.3); cursor: pointer; }
+        .limit-reached-msg { background: #d32f2f; padding: 15px 25px; border-radius: 15px; font-size: 1.1rem; font-weight: 700; box-shadow: 0 5px 15px rgba(0,0,0,0.3); max-width: 80%; }
+        @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.05); } 100% { transform: scale(1); } }
+        .more-games-btn { position: absolute; right: 20px; top: 50%; transform: translateY(-50%); background-color: var(--accent-yellow); color: var(--text-dark); width: 50px; height: 50px; border-radius: 50%; display: flex; flex-direction: column; justify-content: center; align-items: center; box-shadow: 0 4px 15px rgba(0,0,0,0.3); cursor: pointer; border: 3px solid white; z-index: 1001; text-decoration: none; opacity: 0.9; }
+        .more-games-btn:hover { opacity: 1; transform: translateY(-50%) scale(1.1); }
+        .more-games-btn i { font-size: 1.2rem; margin-bottom: -2px; }
+        .more-games-btn span { font-size: 0.5rem; font-weight: 800; }
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.7); display: flex; justify-content: center; align-items: center; z-index: 1000; opacity: 0; pointer-events: none; transition: opacity 0.3s; }
+        .modal-overlay.active { opacity: 1; pointer-events: auto; }
+        .success-card { background-color: white; padding: 30px; border-radius: 20px; text-align: center; max-width: 80%; box-shadow: 0 10px 30px rgba(0,0,0,0.5); transform: scale(0.8); transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); border: 4px solid var(--primary-green); }
+        .modal-overlay.active .success-card { transform: scale(1); }
+        .success-icon { font-size: 4rem; color: var(--primary-green); margin-bottom: 15px; }
+        .success-card h2 { color: var(--primary-green); margin-bottom: 10px; font-size: 1.8rem; }
+        .btn-restart { background-color: var(--primary-green); color: white; border: none; padding: 12px 30px; border-radius: 25px; font-family: 'Baloo Da 2', cursive; font-size: 1.1rem; font-weight: 700; cursor: pointer; margin-top: 20px; box-shadow: 0 4px 10px rgba(0,0,0,0.2); }
+    </style>
+</head>
+<body>
+
+    <div class="top-header">
+        <div class="logo-text">ECOTRACK</div>
+        <div class="points-display">
+            <i class="fa-solid fa-coins"></i>
+            <span id="headerPoints">...</span>
+        </div>
+    </div>
+
+    <div class="game-container" id="gameArea">
+        <div class="game-overlay-bg"></div>
+        
+        <div class="score-board">
+            Caught: <span id="score">0</span> / 10
+        </div>
+
+        <div class="start-overlay" id="startScreen">
+            <div class="start-title">ECO CATCHER</div>
+            <div id="startContent">
+                <div class="start-hint" id="startBtn">Tap to Start</div>
+                <div style="font-size: 0.9rem; margin-top: 20px; opacity: 0.9; color: white;">Drag left/right to catch!</div>
+            </div>
+        </div>
+
+        <div id="playerContainer">
+            <img src="images/gem.png" alt="Eco Buddy" class="character-img">
+            <div class="trash-bin-group">
+                <i class="fa-solid fa-trash-can bin-icon" id="binIcon"></i>
+            </div>
+        </div>
+
+        <a href="mission.html" class="more-games-btn">
+            <i class="fa-solid fa-gamepad"></i>
+            <span>MORE</span>
+        </a>
+    </div>
+
+    <div class="modal-overlay" id="successModal">
+        <div class="success-card">
+            <i class="fa-solid fa-trophy success-icon"></i>
+            <h2>Amazing Job!</h2>
+            <p>You caught all the recyclables!</p>
+            <p style="font-size: 0.9rem; color: #555; margin-top: 5px;">+100 Points Earned</p>
+            <button class="btn-restart" onclick="closeModal()">Close</button>
+        </div>
+    </div>
+
+  <script>
+        // --- CONFIGURATION ---
+        const supabaseUrl = 'https://mkjtmkrtpgyclavfdirv.supabase.co';
+        const supabaseKey = 'sb_publishable_Qp0wsD7oPFqxETL6Eiar8g_Hca-_okH';
+        const supabase = window.supabase.createClient(supabaseUrl, supabaseKey);
+
+        // --- GAME VARIABLES ---
+        const trashTypes = ['fa-bottle-water', 'fa-sheet-plastic', 'fa-can-food', 'fa-box-open', 'fa-newspaper', 'fa-crutch'];
+        const colors = ['#e74c3c', '#3498db', '#9b59b6', '#f1c40f', '#e67e22', '#7f8c8d'];
+        
+        const gameArea = document.getElementById('gameArea');
+        const player = document.getElementById('playerContainer');
+        const binIcon = document.getElementById('binIcon');
+        const scoreEl = document.getElementById('score');
+        const modal = document.getElementById('successModal');
+        const startScreen = document.getElementById('startScreen');
+        const startContent = document.getElementById('startContent');
+        const startBtn = document.getElementById('startBtn');
+        const headerPoints = document.getElementById('headerPoints');
+        
+        let score = 0;
+        const goal = 10;
+        let isPlaying = false;
+        let animationFrame;
+        let spawnInterval;
+        let fallingItems = [];
+        let gameSpeed = 3; 
+        
+        let currentUser = null;
+        let totalUserPoints = 0;
+
+        // --- 1. INIT & AUTH ---
+        async function init() {
+            const { data: { session } } = await supabase.auth.getSession();
+            
+            if (session) {
+                currentUser = session.user;
+                await loadTotalPoints(); // Get real DB points
+                checkDailyLimit();       // Check if played today
+            } else {
+                // Demo Mode
+                console.log("No user logged in. Playing in Demo Mode.");
+                startScreen.classList.remove('hidden');
+                startBtn.addEventListener('click', startGame);
+                headerPoints.innerText = "0"; 
+            }
+        }
+
+        // --- 2. DATABASE: FETCH POINTS ---
+        async function loadTotalPoints() {
+            if (!currentUser) return; 
+
+            const { data } = await supabase
+                .from('activity_logs')
+                .select('points_earned')
+                .eq('user_id', currentUser.id);
+
+            if (data) {
+                totalUserPoints = data.reduce((acc, curr) => acc + (curr.points_earned || 0), 0);
+                headerPoints.innerText = totalUserPoints.toLocaleString();
+            }
+        }
+
+        // --- 3. DATABASE: ADD POINTS ---
+        async function savePoints(amount, type) {
+            // Optimistic UI Update
+            totalUserPoints += amount;
+            headerPoints.innerText = totalUserPoints.toLocaleString();
+
+            if (currentUser) {
+                await supabase.from('activity_logs').insert({
+                    user_id: currentUser.id,
+                    activity_type: 'Game',
+                    waste_type: type, 
+                    points_earned: amount,
+                    created_at: new Date()
+                });
+            }
+        }
+
+        // --- 4. GAME LOGIC ---
+        function checkDailyLimit() {
+            if (!currentUser) return; 
+
+            const today = new Date().toDateString();
+            const lastPlayed = localStorage.getItem(`ecotrack_game_${currentUser.id}`);
+
+            if (lastPlayed === today) {
+                showLimitReached();
+            } else {
+                startScreen.classList.remove('hidden');
+                startBtn.addEventListener('click', startGame);
+            }
+        }
+
+        function showLimitReached() {
+            startScreen.classList.remove('hidden');
+            startContent.innerHTML = `
+                <div class="limit-reached-msg">
+                    <i class="fa-solid fa-clock" style="font-size: 2rem; margin-bottom: 10px;"></i><br>
+                    Come Back Tomorrow!
+                </div>
+                <div style="font-size: 0.9rem; margin-top: 15px; color: white;">
+                    You've reached the daily limit.
+                </div>
+            `;
+        }
+
+        function startGame() {
+            startScreen.classList.add('hidden');
+            resetGameVars();
+            
+            gameArea.addEventListener('mousemove', handleInput);
+            gameArea.addEventListener('touchmove', handleInput, { passive: false });
+
+            spawnInterval = setInterval(spawnTrash, 1200); 
+            isPlaying = true;
+            updateGame();
+        }
+
+        function resetGameVars() {
+            score = 0;
+            scoreEl.innerText = score;
+            gameSpeed = 3;
+            fallingItems.forEach(item => item.element.remove());
+            fallingItems = [];
+            modal.classList.remove('active');
+            player.style.left = (window.innerWidth / 2 - 60) + 'px';
+        }
+
+        function handleInput(e) {
+            if (!isPlaying) return;
+            e.preventDefault();
+            let clientX = (e.type === 'touchmove') ? e.touches[0].clientX : e.clientX;
+            let newLeft = clientX - 60;
+            if (newLeft < -40) newLeft = -40;
+            if (newLeft > window.innerWidth - 80) newLeft = window.innerWidth - 80;
+            player.style.left = newLeft + 'px';
+        }
+
+        function spawnTrash() {
+            if (!isPlaying) return;
+            const el = document.createElement('i');
+            const randomIcon = trashTypes[Math.floor(Math.random() * trashTypes.length)];
+            el.classList.add('fa-solid', randomIcon, 'falling-item');
+            el.style.color = colors[Math.floor(Math.random() * colors.length)];
+            
+            const maxWidth = window.innerWidth - 50;
+            el.style.left = Math.random() * maxWidth + 'px';
+            el.style.top = '-60px';
+            
+            gameArea.appendChild(el);
+
+            fallingItems.push({ 
+                element: el, 
+                y: -60, 
+                speed: gameSpeed + Math.random() 
+            });
+        }
+
+        function updateGame() {
+            if (!isPlaying) return;
+            for (let i = fallingItems.length - 1; i >= 0; i--) {
+                const item = fallingItems[i];
+                item.y += item.speed;
+                item.element.style.top = item.y + 'px';
+
+                if (checkCollision(item.element)) {
+                    catchItem(item, i);
+                } else if (item.y > window.innerHeight) {
+                    item.element.remove();
+                    fallingItems.splice(i, 1);
+                }
+            }
+            animationFrame = requestAnimationFrame(updateGame);
+        }
+
+        function checkCollision(itemEl) {
+            const playerRect = player.getBoundingClientRect();
+            const itemRect = itemEl.getBoundingClientRect();
+            return (
+                itemRect.right > playerRect.left + 20 && 
+                itemRect.left < playerRect.right - 20 &&
+                itemRect.bottom > playerRect.bottom - 100 && 
+                itemRect.top < playerRect.bottom
+            );
+        }
+
+        function catchItem(item, index) {
+            fallingItems.splice(index, 1);
+            
+            // Visual +1 (Changed from +10)
+            showFloatingPoints(item.element.style.left, item.element.style.top);
+            item.element.remove();
+            
+            score++;
+            scoreEl.innerText = score;
+            
+            // Save +1 Point to DB (Changed from 10)
+            savePoints(1, 'Catch');
+
+            if (score % 3 === 0) gameSpeed += 0.5;
+
+            binIcon.classList.add('catch');
+            setTimeout(() => binIcon.classList.remove('catch'), 150);
+
+            if (score >= goal) winGame();
+        }
+        
+        function showFloatingPoints(x, y) {
+            const el = document.createElement('div');
+            el.classList.add('floating-points');
+            el.innerText = "+1"; // Visual Update
+            el.style.left = x;
+            el.style.top = y;
+            gameArea.appendChild(el);
+            setTimeout(() => el.remove(), 800);
+        }
+
+        function winGame() {
+            isPlaying = false;
+            clearInterval(spawnInterval);
+            cancelAnimationFrame(animationFrame);
+            
+            // Note: No Bonus Points added here to keep Total = 10 (since 10 catches * 1pt = 10pts)
+            // If you want a bonus, uncomment: savePoints(5, 'Game Win');
+
+            // Save Daily Limit
+            if(currentUser) {
+                const today = new Date().toDateString();
+                localStorage.setItem(`ecotrack_game_${currentUser.id}`, today);
+            }
+            
+            // Update Modal Text
+            document.querySelector('.success-card p:nth-of-type(2)').innerText = "+10 Total Points Earned";
+
+            setTimeout(() => { modal.classList.add('active'); }, 300);
+        }
+
+        function closeModal() {
+            modal.classList.remove('active');
+            if(currentUser) showLimitReached(); 
+        }
+
+        window.onload = init;
+    </script>
+</body>
+</html>

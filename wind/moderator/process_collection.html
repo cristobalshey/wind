@@ -1,0 +1,1401 @@
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>EcoTrack - Collection Process</title>
+
+    
+
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+
+
+
+    <style>
+
+        /* ... (Maaari mong kopyahin ang orihinal na CSS dito) ... */
+
+        :root {
+
+            --primary-green: #02451A;
+
+            --accent-green: #00E676;
+
+            --white: #ffffff;
+
+            --text-dark: #333;
+
+            --red-error: #FF5252;
+
+        }
+
+
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+
+
+        body {
+
+            font-family: 'Baloo Da 2', cursive;
+
+            background-color: #000;
+
+            color: white;
+
+            height: 100vh;
+
+            overflow: hidden;
+
+            display: flex;
+
+            flex-direction: column;
+
+        }
+
+
+
+        /* --- Full Screen Camera Background --- */
+
+        .scanner-container {
+
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+
+            z-index: 0; background: #000;
+
+            display: flex; align-items: center; justify-content: center;
+
+        }
+
+
+
+        #reader { width: 100%; height: 100%; position: absolute; top: 0; left: 0; }
+
+
+
+        #reader video {
+
+            width: 100% !important; height: 100% !important;
+
+            object-fit: cover !important; transform: none !important; 
+
+        }
+
+        
+
+        /* --- HEADER --- */
+
+        .top-header {
+
+            position: absolute; top: 0; left: 0; width: 100%;
+
+            padding: 20px;
+
+            display: flex; justify-content: space-between; align-items: center;
+
+            z-index: 50;
+
+            background: linear-gradient(to bottom, rgba(0,0,0,0.8), transparent);
+
+        }
+
+
+
+        .header-title {
+
+            font-size: 1.1rem; font-weight: 800; text-transform: uppercase; letter-spacing: 1px;
+
+            text-shadow: 0 2px 5px rgba(0,0,0,0.5);
+
+        }
+
+
+
+        /* --- COMMON UI ELEMENTS --- */
+
+        .instruction-box {
+
+            position: absolute; bottom: 140px; left: 0; width: 100%;
+
+            text-align: center; z-index: 40; padding: 0 20px;
+
+        }
+
+
+
+        .instruction-text {
+
+            font-size: 1rem; font-weight: 700; color: #fff;
+
+            text-shadow: 0 2px 4px rgba(0,0,0,0.8); margin-bottom: 5px;
+
+        }
+
+
+
+        .instruction-sub {
+
+            font-size: 0.8rem; color: #ddd;
+
+            text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+
+        }
+
+
+
+        /* --- STEP 1 & 2 UI (Styles from previous code...) --- */
+
+
+
+        .step-photo {
+
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+
+            z-index: 20; display: flex; justify-content: center; align-items: center;
+
+        }
+
+        .photo-frame {
+
+            width: 85%; height: 60%;
+
+            border: 2px dashed rgba(255,255,255,0.6); border-radius: 20px;
+
+            box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.3);
+
+        }
+
+        .shutter-btn {
+
+            position: absolute; bottom: 40px; left: 50%;
+
+            transform: translateX(-50%); width: 75px; height: 75px;
+
+            background: white; border-radius: 50%;
+
+            border: 5px solid rgba(255,255,255,0.3); cursor: pointer; z-index: 50;
+
+            transition: transform 0.1s;
+
+        }
+
+        .shutter-btn:active { transform: translateX(-50%) scale(0.9); }
+
+
+
+        .step-scan {
+
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+
+            z-index: 20; display: none; justify-content: center; align-items: center;
+
+        }
+
+        .scan-frame {
+
+            width: 260px; height: 260px; position: relative;
+
+            box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.7); border-radius: 20px;
+
+        }
+
+        .corner { position: absolute; width: 40px; height: 40px; border: 4px solid var(--accent-green); }
+
+        .tl { top: 0; left: 0; border-right: none; border-bottom: none; border-radius: 20px 0 0 0; }
+
+        .tr { top: 0; right: 0; border-left: none; border-bottom: none; border-radius: 0 20px 0 0; }
+
+        .bl { bottom: 0; left: 0; border-right: none; border-top: none; border-radius: 0 0 0 20px; }
+
+        .br { bottom: 0; right: 0; border-left: none; border-top: none; border-radius: 0 0 20px 0; }
+
+        .scan-line {
+
+            width: 100%; height: 2px; background: var(--accent-green);
+
+            box-shadow: 0 0 10px var(--accent-green); position: absolute; top: 0;
+
+            animation: scanMove 2s infinite linear;
+
+        }
+
+        @keyframes scanMove { 0% { top: 10px; opacity: 0; } 50% { opacity: 1; } 100% { top: 250px; opacity: 0; } }
+
+
+
+        .manual-section {
+
+            position: absolute; bottom: 0; left: 0; width: 100%;
+
+            background-color: var(--white); padding: 20px 20px 30px 20px;
+
+            border-radius: 25px 25px 0 0; z-index: 60;
+
+            display: none; flex-direction: column; gap: 10px;
+
+            box-shadow: 0 -5px 20px rgba(0,0,0,0.3);
+
+        }
+
+        .manual-label {
+
+            color: var(--text-dark); font-weight: 700; font-size: 0.85rem;
+
+            text-align: center; margin-bottom: 5px;
+
+        }
+
+        .input-group { display: flex; gap: 10px; }
+
+        .code-input {
+
+            flex: 1; padding: 12px; border: 2px solid #ddd; border-radius: 10px;
+
+            font-family: 'Baloo Da 2'; font-size: 1rem;
+
+            outline: none; text-align: center; letter-spacing: 2px; text-transform: uppercase;
+
+        }
+
+        .code-input:focus { border-color: var(--primary-green); }
+
+        .verify-btn {
+
+            background-color: var(--primary-green); color: white; border: none; padding: 0 20px;
+
+            border-radius: 10px; font-weight: 800; cursor: pointer;
+
+        }
+
+        
+
+        @keyframes flash { 0% { opacity: 1; } 100% { opacity: 0; } }
+
+        .flash-overlay {
+
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+
+            background: white; z-index: 100; pointer-events: none; opacity: 0;
+
+        }
+
+
+
+        /* --- MODERN POP-UP / MODAL STYLE --- */
+
+        .modal-overlay {
+
+            position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+
+            background: rgba(0, 0, 0, 0.7);
+
+            display: flex; justify-content: center; align-items: center;
+
+            z-index: 1000;
+
+            opacity: 0; visibility: hidden; transition: opacity 0.3s ease, visibility 0.3s ease;
+
+        }
+
+        .modal-overlay.show { opacity: 1; visibility: visible; }
+
+
+
+        .modal-content {
+
+            background: var(--white); color: var(--text-dark);
+
+            width: 85%; max-width: 400px; padding: 30px 20px;
+
+            border-radius: 15px; text-align: center;
+
+            transform: translateY(20px); transition: transform 0.3s ease;
+
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+
+        }
+
+        .modal-overlay.show .modal-content { transform: translateY(0); }
+
+
+
+        .modal-icon {
+
+            font-size: 3rem; margin-bottom: 15px;
+
+        }
+
+        .icon-success { color: var(--accent-green); }
+
+        .icon-error { color: var(--red-error); }
+
+        .icon-warning { color: orange; }
+
+
+
+        .modal-title {
+
+            font-size: 1.5rem; font-weight: 800; margin-bottom: 10px;
+
+        }
+
+        .modal-message {
+
+            font-size: 1rem; font-weight: 500; margin-bottom: 25px; line-height: 1.4;
+
+        }
+
+
+
+        .modal-button {
+
+            padding: 12px 25px; background: var(--primary-green); color: white;
+
+            border: none; border-radius: 8px; font-weight: 700;
+
+            text-transform: uppercase; cursor: pointer;
+
+            transition: background 0.2s;
+
+        }
+
+        .modal-button:hover { background: #007936; }
+
+        .modal-button.error-btn { background: var(--red-error); }
+
+        .modal-button.error-btn:hover { background: #d32f2f; }
+
+    </style>
+
+</head>
+
+<body>
+
+
+
+    <div class="flash-overlay" id="flash"></div>
+
+
+
+    <div class="top-header">
+
+        <i class="fa-solid fa-arrow-left" style="font-size: 1.5rem; cursor: pointer;" onclick="handleBack()"></i>
+
+        <div class="header-title" id="pageTitle">PROOF OF COLLECTION</div>
+
+        <div style="width: 24px;"></div>
+
+    </div>
+
+
+
+    <div class="scanner-container">
+
+        <div id="reader"></div>
+
+    </div>
+
+
+
+    <div class="step-photo" id="uiStep1">
+
+        <div class="photo-frame"></div>
+
+        
+
+        <div class="instruction-box">
+
+            <div class="instruction-text">Kunan ng litrato ang basura</div>
+
+            <div class="instruction-sub">Siguraduhing malinaw ang items bilang patunay.</div>
+
+        </div>
+
+
+
+        <div class="shutter-btn" onclick="captureProof()"></div>
+
+    </div>
+
+
+
+    <div class="step-scan" id="uiStep2">
+
+        <div class="scan-frame">
+
+            <div class="corner tl"></div><div class="corner tr"></div>
+
+            <div class="corner bl"></div><div class="corner br"></div>
+
+            <div class="scan-line"></div>
+
+        </div>
+
+
+
+        <div class="instruction-box" style="bottom: 180px;"> <div class="instruction-text">I-scan ang QR Code ng User</div>
+
+            <div class="instruction-sub">Para ma-verify ang transaction.</div>
+
+        </div>
+
+    </div>
+
+
+
+    <div class="manual-section" id="manualInputUI">
+
+        <div class="manual-label">Hindi ma-scan? I-type ang code manualy</div>
+
+        <div class="input-group">
+
+            <input type="text" class="code-input" placeholder="TRX-1234" id="manualCode">
+
+            <button class="verify-btn" onclick="handleManual()">
+
+                <i class="fa-solid fa-arrow-right"></i>
+
+            </button>
+
+        </div>
+
+    </div>
+
+
+
+    <div class="modal-overlay" id="customModal">
+
+        <div class="modal-content">
+
+            <div class="modal-icon" id="modalIcon"></div>
+
+            <div class="modal-title" id="modalTitle"></div>
+
+            <div class="modal-message" id="modalMessage"></div>
+
+            <button class="modal-button" id="modalButton"></button>
+
+        </div>
+
+    </div>
+
+
+
+    <script>
+
+        // --- SUPABASE CONFIGURATION ---
+
+        const supabaseUrl = 'https://mkjtmkrtpgyclavfdirv.supabase.co'; 
+
+        const supabaseKey = 'sb_publishable_Qp0wsD7oPFqxETL6Eiar8g_Hca-_okH'; 
+
+        
+
+        const supabase = window.supabase 
+
+            ? window.supabase.createClient(supabaseUrl, supabaseKey)
+
+            : { 
+
+                storage: { from: () => ({ upload: () => ({ error: { message: "Supabase not loaded." } }), getPublicUrl: () => ({ publicUrl: null }) }) },
+
+                from: () => ({ 
+
+                    select: () => ({ eq: () => ({ single: () => ({ data: null, error: new Error("Supabase Client not initialized.") }) }) }), 
+
+                    update: () => ({ eq: () => ({ error: new Error("Supabase Client not initialized.") }) }), 
+
+                    insert: () => ({ error: new Error("Supabase Client not initialized.") }) 
+
+                }),
+
+                auth: { getUser: () => ({ data: { user: null } }) } 
+
+            };
+
+
+
+
+
+        // Global Variables
+
+        let html5QrCode;
+
+        let isScanningEnabled = false;
+
+        let currentActivityId;
+
+        let photoProofDataURL = ''; 
+
+        let activityDetails = null; 
+
+        let qrCodeData = ''; 
+
+
+
+        // --- UTILITY: MODERN POP-UP HANDLER ---
+
+
+
+        function showModal(type, title, message, buttonText, callback) {
+
+            const modal = document.getElementById('customModal');
+
+            document.getElementById('modalTitle').innerText = title;
+
+            document.getElementById('modalMessage').innerText = message;
+
+            document.getElementById('modalButton').innerText = buttonText;
+
+            
+
+            const iconElement = document.getElementById('modalIcon');
+
+            iconElement.className = 'modal-icon';
+
+            const buttonElement = document.getElementById('modalButton');
+
+            buttonElement.className = 'modal-button';
+
+
+
+            if (type === 'success') {
+
+                iconElement.classList.add('fa-solid', 'fa-circle-check', 'icon-success');
+
+            } else if (type === 'error') {
+
+                iconElement.classList.add('fa-solid', 'fa-circle-xmark', 'icon-error');
+
+                buttonElement.classList.add('error-btn');
+
+            } else if (type === 'warning') {
+
+                iconElement.classList.add('fa-solid', 'fa-triangle-exclamation', 'icon-warning');
+
+            }
+
+
+
+            buttonElement.onclick = () => {
+
+                modal.classList.remove('show');
+
+                if (callback) {
+
+                    callback();
+
+                }
+
+            };
+
+            
+
+            modal.classList.add('show');
+
+        }
+
+
+
+        // --- CORE FUNCTIONS ---
+
+        
+
+        // 📌 HELPER: Start the QR code scanning camera
+
+        function startScanning() {
+
+            isScanningEnabled = true;
+
+            const config = { fps: 10, qrbox: { width: 200, height: 200 } };
+
+            html5QrCode.start(
+
+                { facingMode: "environment" }, 
+
+                config, 
+
+                onScanSuccess, 
+
+                (errorMessage) => { /* Ignore frame parse errors */ }
+
+            ).catch(err => {
+
+                console.error("Error restarting camera:", err);
+
+                // Optionally show error modal if restart fails
+
+            });
+
+        }
+
+
+
+        // 📌 HELPER: Kukunin ang reference code mula sa buong QR data
+
+        function parseQrForCode(qrData) {
+
+            const parts = qrData.split('|');
+
+            
+
+            if (parts.length >= 4 && parts[0].toUpperCase() === 'ECOTRACK') {
+
+                return parts[3].toUpperCase().trim(); 
+
+            }
+
+
+
+            return qrData.toUpperCase().trim();
+
+        }
+
+
+
+        // 📌 INITIALIZATION
+
+        window.onload = function() {
+
+            const urlParams = new URLSearchParams(window.location.search);
+
+            currentActivityId = urlParams.get('activity_id');
+
+            
+
+            if (!currentActivityId) {
+
+                showModal('error', 'Critical Error', 'Missing Activity ID. Returning to Tasks.', 'OK', () => {
+
+                    window.location.href = 'moderator_tasks.html';
+
+                });
+
+                return;
+
+            }
+
+            
+
+            fetchActivityDetails(currentActivityId);
+
+            
+
+            html5QrCode = new Html5Qrcode("reader"); 
+
+            startScanning(); // Start camera immediately on load for the photo step
+
+        };
+
+
+
+
+
+        async function fetchActivityDetails(id) {
+
+            // Ito ay ginagamit para makuha ang type ng activity (Manual o Mission), manual_ref_id, at points_allocated
+
+            const { data, error } = await supabase
+
+                .from('activity_logs')
+
+                .select('activity_type, mission_id, manual_ref_id, points_allocated') 
+
+                .eq('id', id)
+
+                .single();
+
+
+
+            if (error || !data) {
+
+                console.error("Database fetch error for Activity Details:", error);
+
+                showModal('error', 'Fetch Error', `Could not find task details for ID ${id}. Returning to tasks.`, 'OK', () => {
+
+                    window.location.href = 'moderator_tasks.html';
+
+                });
+
+                return;
+
+            }
+
+            activityDetails = data;
+
+        }
+
+
+
+        // 🎯 Verification Logic
+
+        async function verifyQRCode(inputCode) {
+
+            if (!activityDetails) return false;
+
+
+
+            const logData = activityDetails; 
+
+            let isMatch = false;
+
+            const inputCodeUpper = inputCode.toUpperCase().trim();
+
+
+
+            // 🔹 MANUAL ACTIVITY VERIFICATION
+
+            if (logData.activity_type === 'Manual Activity') {
+
+                if (logData.manual_ref_id && logData.manual_ref_id.toUpperCase() === inputCodeUpper) {
+
+                    isMatch = true;
+
+                } else {
+
+                     console.log(`Manual Code Mismatch: DB Ref ID: ${logData.manual_ref_id} vs Input Code: ${inputCodeUpper}`);
+
+                }
+
+            }
+
+
+
+            // 🔹 MISSION ACTIVITY VERIFICATION
+
+            else if (logData.activity_type === 'Mission' && logData.mission_id) {
+
+                const { data: projectData, error: projectError } = await supabase
+
+                    .from('projects')
+
+                    .select('code') 
+
+                    .eq('id', logData.mission_id)
+
+                    .single();
+
+
+
+                if (projectError) {
+
+                    console.error("Project details not found for mission ID:", logData.mission_id);
+
+                }
+
+                
+
+                if (projectData && projectData.code && projectData.code.toUpperCase() === inputCodeUpper) { 
+
+                    isMatch = true;
+
+                }
+
+            }
+
+
+
+            return isMatch;
+
+        }
+
+
+
+
+
+        async function uploadProof(base64Data) {
+
+            const fileName = `proofs/activity_${currentActivityId}_${Date.now()}.jpeg`;
+
+            
+
+            const blob = await fetch(base64Data).then(res => res.blob());
+
+            
+
+            const { error } = await supabase.storage
+
+                .from('mission_proofs') 
+
+                .upload(fileName, blob, {
+
+                    cacheControl: '3600',
+
+                    upsert: false
+
+                });
+
+
+
+            if (error) {
+
+                console.error("Storage upload error:", error);
+
+                showModal('error', 'Upload Failed', `Failed to upload photo proof: ${error.message}`, 'OK');
+
+                return null;
+
+            }
+
+
+
+            const { data: publicUrlData } = supabase.storage
+
+                .from('mission_proofs') 
+
+                .getPublicUrl(fileName);
+
+
+
+            return publicUrlData.publicUrl;
+
+        }
+
+
+
+        async function updateActivityLog(proofUrl, verificationCode) { 
+
+            let awardedPoints = 0;
+
+            
+
+            // 🛠️ FIX 2/3: Determine Points to Award based on Activity Type
+
+            if (activityDetails.activity_type === 'Manual Activity') {
+
+                // Para sa Manual Activity, gamitin ang points_allocated
+
+                awardedPoints = activityDetails.points_allocated || 0; 
+
+                
+
+            } else if (activityDetails.activity_type === 'Mission' && activityDetails.mission_id) {
+
+                // Para sa Mission, kunin ang total_points mula sa projects table
+
+                const { data: projectData, error: projectError } = await supabase
+
+                    .from('projects')
+
+                    .select('total_points') 
+
+                    .eq('id', activityDetails.mission_id)
+
+                    .single();
+
+
+
+                if (projectData) {
+
+                    awardedPoints = projectData.total_points || 0;
+
+                } else {
+
+                    console.error("Failed to fetch project points:", projectError);
+
+                    // Mag-display ng babala pero tuloy ang proseso
+
+                }
+
+            }
+
+            
+
+            // 1. Fetch remaining details needed for collection_records
+
+            const { data: logData, error: fetchError } = await supabase
+
+                .from('activity_logs')
+
+                .select('user_id, mission_title, manual_ref_id')
+
+                .eq('id', currentActivityId)
+
+                .single();
+
+
+
+            if (fetchError || !logData) {
+
+                console.error("Database fetch error:", fetchError);
+
+                showModal('error', 'Data Error', `Could not fetch mission details. ${fetchError?.message || ''}`, 'OK');
+
+                return false;
+
+            }
+
+
+
+            // 2. Get Moderator ID
+
+            const { data: { user } } = await supabase.auth.getUser();
+
+            const moderatorId = user ? user.id : null; 
+
+            
+
+            // 3. Update activity_logs (Status, Proof URL, moderator_id, at ang POINTS!)
+
+            const { error: updateError } = await supabase
+
+                .from('activity_logs')
+
+                .update({ 
+
+                    proof_url: proofUrl,
+
+                    status: 'collected',
+
+                    moderator_id: moderatorId,
+
+                    points_earned: awardedPoints // 🛠️ FIX 3/3: I-set ang na-compute na points
+
+                }) 
+
+                .eq('id', currentActivityId);
+
+
+
+            if (updateError) {
+
+                console.error("Database update error (Proof URL/Status):", updateError);
+
+                showModal('error', 'DB Update Failed', `Failed to update activity log status: ${updateError.message}`, 'OK');
+
+                return false;
+
+            }
+
+
+
+            // 4. Insert collection_records
+
+            const { error: insertError } = await supabase
+
+                .from('collection_records')
+
+                .insert({
+
+                    activity_id: currentActivityId,
+
+                    verified_qr_code: verificationCode, 
+
+                    moderator_id: moderatorId,
+
+                    user_id: logData.user_id, 
+
+                    mission_name: logData.mission_title, 
+
+                    points_awarded: awardedPoints // Gagamitin ang na-compute na points
+
+                });
+
+                
+
+            if (insertError) {
+
+                console.error("Database insert error (Collection Record):", insertError);
+
+                showModal('warning', 'Collection Record Warning', `Activity status updated, but transaction log failed to save. Error: ${insertError.message}`, 'PROCEED', () => {
+
+                    window.location.href = `moderator_tasks.html`;
+
+                });
+
+                return true; 
+
+            }
+
+
+
+            return true; 
+
+        }
+
+
+
+
+
+        // --- UI / CAMERA LOGIC ---
+
+
+
+        function captureProof() {
+
+            const videoElement = document.querySelector('#reader video');
+
+            if (!videoElement) {
+
+                showModal('error', 'Camera Error', 'Camera feed not available to capture proof.', 'OK');
+
+                return;
+
+            }
+
+            
+
+            const canvas = document.createElement('canvas');
+
+            canvas.width = videoElement.videoWidth;
+
+            canvas.height = videoElement.videoHeight;
+
+            const context = canvas.getContext('2d');
+
+            
+
+            context.drawImage(videoElement, 0, 0, canvas.width, canvas.height);
+
+            
+
+            photoProofDataURL = canvas.toDataURL('image/jpeg', 0.8);
+
+
+
+            const flash = document.getElementById('flash');
+
+            flash.style.animation = 'none';
+
+            flash.offsetHeight; 
+
+            flash.style.animation = 'flash 0.3s ease-out';
+
+
+
+            // Stop the camera before transitioning to the scan step
+
+            if (html5QrCode && html5QrCode.isScanning) {
+
+                html5QrCode.stop().then(() => {
+
+                    setTimeout(() => {
+
+                        switchToScanMode();
+
+                        startScanning(); // Start scanning camera immediately in scan mode
+
+                    }, 800);
+
+                }).catch(err => {
+
+                    console.error("Failed to stop camera after capture:", err);
+
+                    setTimeout(() => {
+
+                        switchToScanMode();
+
+                        startScanning(); // Try starting scan mode camera even if stop failed
+
+                    }, 800);
+
+                });
+
+            } else {
+
+                setTimeout(() => {
+
+                    switchToScanMode();
+
+                    startScanning();
+
+                }, 800);
+
+            }
+
+        }
+
+
+
+        function switchToScanMode() {
+
+            document.getElementById('uiStep1').style.display = 'none';
+
+            document.getElementById('uiStep2').style.display = 'flex';
+
+            document.getElementById('manualInputUI').style.display = 'flex';
+
+            
+
+            document.getElementById('pageTitle').innerText = "VERIFY TRANSACTION";
+
+        }
+
+
+
+        async function onScanSuccess(decodedText, decodedResult) {
+
+            if (isScanningEnabled) {
+
+                isScanningEnabled = false; 
+
+
+
+                // Stop camera stream immediately upon successful scan
+
+                if (html5QrCode && html5QrCode.isScanning) {
+
+                    html5QrCode.stop().then(() => {
+
+                        handleVerification(decodedText); 
+
+                    }).catch(err => {
+
+                        console.error("Failed to stop camera:", err);
+
+                        handleVerification(decodedText); 
+
+                    });
+
+                } else {
+
+                    handleVerification(decodedText);
+
+                }
+
+            }
+
+        }
+
+
+
+        function handleManual() {
+
+            const code = document.getElementById('manualCode').value.trim();
+
+            if(code.length > 3) {
+
+                isScanningEnabled = false;
+
+
+
+                if (html5QrCode && html5QrCode.isScanning) { 
+
+                    html5QrCode.stop().then(() => {
+
+                        handleVerification(code);
+
+                    }).catch(() => {
+
+                        handleVerification(code); 
+
+                    });
+
+                } else {
+
+                    handleVerification(code);
+
+                }
+
+            } else {
+
+                showModal('error', 'Invalid Code', 'Please enter a valid transaction code.', 'TRY AGAIN');
+
+            }
+
+        }
+
+
+
+        async function handleVerification(qrCodeInput) {
+
+            let message = document.querySelector('.instruction-text');
+
+            let subMessage = document.querySelector('.instruction-sub');
+
+            
+
+            message.innerText = "VERIFYING CODE...";
+
+            subMessage.innerText = "Please wait a moment.";
+
+            
+
+            const verificationCode = parseQrForCode(qrCodeInput);
+
+            
+
+            const isVerified = await verifyQRCode(verificationCode);
+
+
+
+            if (isVerified) {
+
+                
+
+                qrCodeData = verificationCode; 
+
+                
+
+                message.innerText = "UPLOADING PROOF...";
+
+                subMessage.innerText = "Do not close the app.";
+
+                
+
+                const proofUrl = await uploadProof(photoProofDataURL);
+
+                
+
+                if (proofUrl) {
+
+                    const isUpdated = await updateActivityLog(proofUrl, verificationCode); 
+
+                    
+
+                    if (isUpdated) {
+
+                        showModal('success', 'Collection Verified!', 'Proof saved and transaction confirmed. Redirecting to tasks page.', 'CONTINUE', () => {
+
+                            window.location.href = `moderator_tasks.html`;
+
+                        });
+
+                    } else {
+
+                        // Error sa Update Activity Log
+
+                        message.innerText = "I-scan ang QR Code ng User";
+
+                        subMessage.innerText = "Para ma-verify ang transaction.";
+
+                        startScanning();
+
+                    }
+
+                } else {
+
+                    // Error sa Upload Proof
+
+                    message.innerText = "I-scan ang QR Code ng User";
+
+                    subMessage.innerText = "Para ma-verify ang transaction.";
+
+                    startScanning();
+
+                }
+
+            } else {
+
+                // 📌 Verification Failed Logic
+
+                showModal('error', 'Verification Failed', `The code "${verificationCode}" does not match the assigned task.`, 'TRY AGAIN', () => {
+
+                    document.getElementById('manualCode').value = '';
+
+                    message.innerText = "I-scan ang QR Code ng User";
+
+                    subMessage.innerText = "Para ma-verify ang transaction.";
+
+                    
+
+                    // Tiyakin na naka-stop bago i-start ulit ang camera para sa scanning
+
+                    if (html5QrCode && html5QrCode.isScanning) {
+
+                        html5QrCode.stop().then(() => {
+
+                             startScanning();
+
+                        }).catch(err => {
+
+                            startScanning();
+
+                            console.error("Error stopping camera before restart:", err);
+
+                        });
+
+                    } else {
+
+                        startScanning();
+
+                    }
+
+                });
+
+            }
+
+        }
+
+
+
+        function handleBack() {
+
+            const step2 = document.getElementById('uiStep2');
+
+            
+
+            if(document.getElementById('customModal').classList.contains('show')) {
+
+                document.getElementById('customModal').classList.remove('show');
+
+                return;
+
+            }
+
+
+
+            if (step2.style.display === 'flex') {
+
+                // If on Step 2, go back to Step 1
+
+                document.getElementById('uiStep1').style.display = 'flex';
+
+                document.getElementById('uiStep2').style.display = 'none';
+
+                document.getElementById('manualInputUI').style.display = 'none';
+
+                document.getElementById('pageTitle').innerText = "PROOF OF COLLECTION";
+
+                
+
+                isScanningEnabled = false; 
+
+                // Restart camera for the photo step
+
+                startScanning();
+
+            } else {
+
+                // If on Step 1, go back to Task Page
+
+                if(html5QrCode && html5QrCode.isScanning) { 
+
+                    html5QrCode.stop().then(() => {
+
+                        window.location.href = 'moderator_tasks.html';
+
+                    }).catch(() => {
+
+                        window.location.href = 'moderator_tasks.html';
+
+                    });
+
+                } else {
+
+                    window.location.href = 'moderator_tasks.html';
+
+                }
+
+            }
+
+        }
+
+    </script>
+
+</body>
+
+</html>

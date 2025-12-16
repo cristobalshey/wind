@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title id="pageTitle">EcoTrack - Quiz Details</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <style>
+        /* --- Styles copied from quiz_list.html for consistency --- */
+        :root {
+            --primary-green: #02451A;
+            --accent-green: #00E676; 
+            --white: #ffffff;
+            --text-dark: #333;
+            --correct-bg: #E8F5E9;
+            --correct-icon: #2E7D32;
+            --incorrect-bg: #FFEBEE;
+            --incorrect-icon: #C62828;
+            --score-color: #F57F17;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Baloo Da 2', cursive;
+            background-color: #f4f7f6;
+            color: var(--text-dark);
+        }
+
+        /* --- Header --- */
+        .top-header {
+            position: sticky; top: 0; background-color: var(--white);
+            padding: 15px 20px; display: flex; align-items: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05); z-index: 100;
+        }
+        .back-btn {
+            font-size: 1.2rem; color: var(--text-dark); margin-right: 15px;
+            cursor: pointer; text-decoration: none;
+        }
+        .header-title {
+            font-size: 1.4rem; font-weight: 800; color: var(--primary-green);
+            text-transform: uppercase;
+        }
+
+        /* --- Main Content --- */
+        .details-container {
+            padding: 20px; max-width: 800px; margin: 0 auto; width: 100%;
+        }
+
+        .summary-card {
+            background-color: var(--white); border-radius: 15px; padding: 20px;
+            margin-bottom: 20px; box-shadow: 0 4px 8px rgba(0,0,0,0.05);
+            text-align: center;
+        }
+
+        .quiz-title {
+            font-size: 1.6rem; font-weight: 800; color: var(--primary-green);
+            margin-bottom: 10px;
+        }
+
+        .score-display {
+            font-size: 2.5rem; font-weight: 800; color: var(--score-color);
+            line-height: 1; margin-bottom: 5px;
+        }
+        
+        .score-meta {
+            color: #777; font-weight: 600; margin-bottom: 15px;
+        }
+
+        .point-reward {
+            font-size: 1.2rem; font-weight: 700; color: var(--primary-green);
+        }
+
+        /* Question Detail Cards */
+        .question-card {
+            background-color: var(--white); border-radius: 10px; padding: 15px;
+            margin-bottom: 15px; box-shadow: 0 2px 4px rgba(0,0,0,0.03);
+            border-left: 5px solid;
+        }
+        
+        .correct { border-left-color: var(--correct-icon); background-color: var(--correct-bg); }
+        .incorrect { border-left-color: var(--incorrect-icon); background-color: var(--incorrect-bg); }
+
+        .question-text {
+            font-size: 1rem; font-weight: 700; margin-bottom: 10px;
+        }
+
+        .answer-info {
+            font-size: 0.9rem; margin-top: 5px; padding: 5px 0;
+        }
+
+        .user-answer {
+            font-weight: 600; color: var(--text-dark); display: block;
+            margin-bottom: 5px;
+        }
+
+        .correct-answer {
+            font-weight: 600; color: var(--correct-icon);
+        }
+
+        .icon-status {
+            margin-right: 8px; font-size: 1.1rem;
+        }
+        .icon-correct { color: var(--correct-icon); }
+        .icon-incorrect { color: var(--incorrect-icon); }
+
+        .loading-state { text-align: center; color: #666; margin-top: 50px; font-weight: 600; }
+    </style>
+</head>
+<body>
+
+    <div class="top-header">
+        <a href="quiz_history.html" class="back-btn"><i class="fa-solid fa-arrow-left"></i></a>
+        <div class="header-title">Quiz Details</div>
+    </div>
+
+    <div class="details-container">
+        <div id="quizContent">
+            <div class="loading-state"><i class="fa-solid fa-spinner fa-spin"></i> Loading Quiz Details...</div>
+        </div>
+    </div>
+
+<script>
+    // --- CONFIGURATION ---
+    const supabaseUrl = 'https://mkjtmkrtpgyclavfdirv.supabase.co';
+    const supabaseKey = 'sb_publishable_Qp0wsD7oPFqxETL6Eiar8g_Hca-_okH';
+    const supabase = window.supabase.createClient(supabaseUrl, supabaseKey);
+    let currentUser = null;
+
+    // --- Utility Function ---
+    function formatDate(isoDate) {
+        const date = new Date(isoDate);
+        const options = { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true };
+        const parts = new Intl.DateTimeFormat('en-US', options).formatToParts(date);
+        let datePart = `${parts[0].value} ${parts[2].value}, ${parts[4].value}`;
+        let timePart = `${parts[6].value}:${parts[8].value} ${parts[10].value}`;
+        return `${datePart} • ${timePart}`;
+    }
+
+    // --- Main Logic ---
+    async function initPage() {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (!session) { window.location.href = "login.html"; return; }
+        currentUser = session.user;
+
+        const urlParams = new URLSearchParams(window.location.search);
+        const logId = urlParams.get('log_id');
+
+        if (!logId) {
+            document.getElementById('quizContent').innerHTML = '<div class="loading-state">Invalid Quiz ID.</div>';
+            return;
+        }
+        
+        await fetchQuizDetails(logId);
+    }
+
+    // --- SEQUENTIAL FETCH STRATEGY ---
+    async function fetchQuizDetails(logId) {
+        const quizContent = document.getElementById('quizContent');
+        
+        // 1. Fetch Submission and Activity Log
+        const { data: submissionData, error: subError } = await supabase
+            .from('quiz_submissions')
+            .select(`
+                user_answers,
+                activity_logs (mission_id, mission_title, created_at, points_earned, status)
+            `)
+            .eq('activity_log_id', logId) 
+            .single();
+
+        if (subError || !submissionData || !submissionData.activity_logs) {
+            console.error("Fetch Submission Error:", subError ? subError.message : "No submission or log data found.");
+            quizContent.innerHTML = `<div class="loading-state">Could not find quiz submission data. (Check RLS on submissions/logs or ensure data is present for log ID ${logId})</div>`;
+            return;
+        }
+        
+        const missionId = submissionData.activity_logs.mission_id;
+        
+        // 2. Fetch Project Data (Quiz questions and correct answers)
+        const { data: projectData, error: projError } = await supabase
+            .from('projects')
+            .select('total_points, quiz_data')
+            .eq('id', missionId)
+            .single();
+
+        if (projError || !projectData || !projectData.quiz_data) {
+            console.error("Fetch Project Error:", projError ? projError.message : "Project data not found or no quiz_data.");
+            quizContent.innerHTML = `<div class="loading-state">Could not load quiz questions. (Check RLS on projects table or mission ID ${missionId} for missing data)</div>`;
+            return;
+        }
+
+        // --- Combine Data and Render ---
+        const processedSubmission = {
+            user_answers: submissionData.user_answers,
+            activity_logs: submissionData.activity_logs,
+            projects: projectData 
+        };
+        
+        renderQuizDetails(processedSubmission);
+    }
+
+    // --- Render Logic ---
+   function renderQuizDetails(submission) {
+    const { user_answers } = submission;
+    const log = submission.activity_logs;
+    const project = submission.projects;
+    
+    const quizQuestions = project.quiz_data || [];
+
+    let correctCount = 0;
+    const totalQuestions = quizQuestions.length;
+    
+    // --- Render Questions ---
+    let questionsHTML = '';
+    
+    quizQuestions.forEach((question, index) => {
+        // Key is 'q1', 'q2', etc. (as saved by quiz_list.html)
+        const userKey = `q${index + 1}`;
+        
+        // Get the user's recorded answer text (from quiz_submissions)
+        const userAnswer = user_answers ? user_answers[userKey] : 'N/A';
+        
+        // --- START FIX: Determine Correct Answer Text ---
+        const correctKey = question.answer; // This retrieves 'A' or 'B', etc.
+        const options = question.options || {};
+        
+        // Map the correct key (e.g., 'A') to the actual text (e.g., 'Berde')
+        // If the correct_answer field exists, use it as a fallback for flexibility
+        let correctAnswerText = question.correct_answer || options[correctKey] || 'N/A';
+        // --- END FIX ---
+        
+        // Comparison
+        const isCorrect = (userAnswer === correctAnswerText && correctAnswerText !== 'N/A');
+        if (isCorrect) { correctCount++; }
+        
+        const statusClass = isCorrect ? 'correct' : 'incorrect';
+        const icon = isCorrect ? 'fa-circle-check icon-correct' : 'fa-circle-xmark icon-incorrect';
+        
+        questionsHTML += `
+            <div class="question-card ${statusClass}">
+                <div class="question-text">${index + 1}. ${question.question}</div>
+                
+                <div class="answer-info">
+                    <span class="user-answer">
+                        <i class="fa-solid ${icon} icon-status"></i> 
+                        Your Answer: <strong>${userAnswer}</strong>
+                    </span>
+                    ${!isCorrect ? `<span class="correct-answer"><i class="fa-solid fa-check icon-status"></i> Correct Answer: <strong>${correctAnswerText}</strong></span>` : ''}
+                </div>
+            </div>
+        `;
+    });
+    
+    // --- Display Score Fix ---
+    // The image shows 0/2, so ensure the score display uses the calculated count.
+    const scoreDisplay = `${correctCount}/${totalQuestions}`;
+
+    const detailsHTML = `
+        <div class="summary-card">
+            <div class="quiz-title">${log.mission_title || 'Quiz Details'}</div>
+            <div class="score-display">${scoreDisplay}</div> 
+            <div class="score-meta">
+                Completed on: ${formatDate(log.created_at)} | Status: ${log.status || 'N/A'}
+            </div>
+            <div class="point-reward">
+                Earned <strong>+${log.points_earned}</strong> Points
+            </div>
+        </div>
+        <h3 style="margin-bottom: 10px; color: var(--text-dark);">Question Breakdown:</h3>
+        ${questionsHTML}
+    `;
+    
+    document.getElementById('quizContent').innerHTML = detailsHTML;
+    document.getElementById('pageTitle').innerText = `${log.mission_title} Details`;
+}
+    initPage();
+</script>
+
+</body>
+</html>

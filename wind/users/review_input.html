@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Submit Moderator Review</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <style>
+        :root {
+            --primary-green: #02451A;
+            --accent-green: #00E676;
+            --star-yellow: #FFC107;
+            --white: #ffffff;
+            --bg-color: #f8f9fa;
+            --text-dark: #333;
+            --card-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Poppins', sans-serif; background-color: var(--bg-color); color: var(--text-dark); padding: 20px; }
+
+        .form-container {
+            max-width: 500px;
+            margin: 0 auto;
+            background: var(--white);
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: var(--card-shadow);
+        }
+
+        .title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--primary-green);
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        /* --- Rating Input --- */
+        .rating-input {
+            text-align: center;
+            margin-bottom: 25px;
+        }
+
+        .rating-input label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: var(--text-dark);
+        }
+        
+        .stars {
+            display: flex;
+            justify-content: center;
+            font-size: 2rem;
+            gap: 5px;
+        }
+
+        .stars i {
+            color: #ccc; /* Default gray color */
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+
+        .stars i.rated {
+            color: var(--star-yellow);
+        }
+
+        /* --- Form Elements --- */
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 0.9rem;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 10px;
+            font-family: 'Poppins', sans-serif;
+            resize: vertical;
+            min-height: 100px;
+            font-size: 0.9rem;
+        }
+
+        .submit-btn {
+            width: 100%;
+            padding: 15px;
+            background-color: var(--primary-green);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .submit-btn:hover {
+            background-color: #035e24;
+        }
+    </style>
+</head>
+<body>
+
+<div class="form-container">
+    <div class="title">Rate Your Moderator</div>
+
+    <form id="reviewForm">
+        
+        <input type="hidden" id="logId" name="logId" value="">
+        
+        <input type="hidden" id="moderatorId" name="moderatorId" value="">
+
+        <div class="rating-input">
+            <label for="rating">Service Rating:</label>
+            <div class="stars" id="starRating">
+                <i class="fa-solid fa-star" data-rating="1"></i>
+                <i class="fa-solid fa-star" data-rating="2"></i>
+                <i class="fa-solid fa-star" data-rating="3"></i>
+                <i class="fa-solid fa-star" data-rating="4"></i>
+                <i class="fa-solid fa-star" data-rating="5"></i>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label for="comment">Comment/Feedback (Optional):</label>
+            <textarea id="comment" name="comment" maxlength="500" placeholder="e.g. He was polite and fast at verifying my waste!"></textarea>
+            <small style="color:var(--text-gray); display:block; text-align:right;">Max 500 characters</small>
+        </div>
+
+        <button type="submit" class="submit-btn">Submit Review</button>
+    </form>
+</div>
+
+<script>
+    // --- SUPABASE CONFIGURATION ---
+    const supabaseUrl = 'https://mkjtmkrtpgyclavfdirv.supabase.co';
+    const supabaseKey = 'sb_publishable_Qp0wsD7oPFqxETL6Eiar8g_Hca-_okH';
+    const supabase = window.supabase.createClient(supabaseUrl, supabaseKey);
+
+    let selectedRating = 0;
+
+    document.addEventListener('DOMContentLoaded', () => {
+        // 1. Get Log ID and Moderator ID from URL (Assumed to be passed from act_history.html)
+        const urlParams = new URLSearchParams(window.location.search);
+        const logId = urlParams.get('logId');
+        const moderatorId = urlParams.get('moderatorId');
+        
+        if (logId && moderatorId) {
+            document.getElementById('logId').value = logId;
+            document.getElementById('moderatorId').value = moderatorId;
+        } else {
+            Swal.fire('Error', 'Missing activity details. Cannot submit review.', 'error');
+            // Optional: Disable form or redirect
+        }
+
+        // 2. Star Rating Interaction
+        const stars = document.getElementById('starRating').querySelectorAll('i');
+        stars.forEach(star => {
+            star.addEventListener('click', (e) => {
+                const rating = parseInt(e.target.dataset.rating);
+                selectedRating = rating;
+                updateStars(rating);
+            });
+            // Hover effect (optional, better for desktop)
+            star.addEventListener('mouseover', (e) => updateStars(parseInt(e.target.dataset.rating), true));
+            star.addEventListener('mouseout', () => updateStars(selectedRating, false));
+        });
+
+        // 3. Form Submission
+        document.getElementById('reviewForm').addEventListener('submit', handleFormSubmit);
+    });
+
+    function updateStars(rating, isHover = false) {
+        const stars = document.getElementById('starRating').querySelectorAll('i');
+        stars.forEach(star => {
+            const starRating = parseInt(star.dataset.rating);
+            if (starRating <= rating) {
+                star.classList.add('rated');
+            } else {
+                star.classList.remove('rated');
+            }
+        });
+    }
+    
+    // --- SUBMISSION LOGIC ---
+    async function handleFormSubmit(event) {
+        event.preventDefault();
+        
+        const logId = document.getElementById('logId').value;
+        const moderatorId = document.getElementById('moderatorId').value;
+        const comment = document.getElementById('comment').value.trim();
+
+        if (selectedRating === 0) {
+            Swal.fire('Wait!', 'Please select a star rating.', 'warning');
+            return;
+        }
+
+        // --- ASSUMPTION: Database Table 'moderator_reviews' exists ---
+        // We will store the review in a new dedicated table for reviews/ratings
+        
+        try {
+            const { data: { user } } = await supabase.auth.getUser();
+
+            if (!user) {
+                Swal.fire('Error', 'User not authenticated.', 'error');
+                return;
+            }
+
+            const { error } = await supabase
+                .from('moderator_reviews') 
+                .insert([
+                    {
+                        user_id: user.id,
+                        moderator_id: moderatorId,
+                        activity_log_id: logId,
+                        rating: selectedRating,
+                        comment: comment,
+                    }
+                ]);
+
+            if (error) {
+                throw new Error(error.message);
+            }
+            
+            // --- Crucial Step: Update the activity log to prevent double reviews ---
+            // Assuming activity_logs has a column 'has_been_reviewed' (boolean)
+            await supabase.from('activity_logs')
+                .update({ has_been_reviewed: true })
+                .eq('id', logId);
+
+            Swal.fire({
+                title: 'Review Submitted!',
+                text: 'Thank you for rating our moderator. Redirecting to history...',
+                icon: 'success',
+                timer: 2000,
+                timerProgressBar: true
+            }).then(() => {
+                // Redirect back to user's activity history or dashboard
+                window.location.href = "act_history.html"; 
+            });
+
+        } catch (error) {
+            console.error(error);
+            Swal.fire('Submission Failed', `There was an error saving your review. ${error.message}`, 'error');
+        }
+    }
+</script>
+
+</body>
+</html>

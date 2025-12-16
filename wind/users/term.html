@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Terms of Service - EcoTrack</title>
+    
+    <!-- Google Fonts: Baloo Da 2 (Matching your App Theme) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        :root {
+            --primary-green: #02451A;
+            --text-dark: #333333;
+            --text-light: #555555;
+            --bg-color: #f4f7f6;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Baloo Da 2', cursive; /* Branding Consistency */
+            background-color: var(--bg-color);
+            color: var(--text-dark);
+            line-height: 1.6;
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        /* --- Fixed Header for Mobile Standard --- */
+        .app-header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            background-color: var(--primary-green);
+            color: white;
+            padding: 15px 20px;
+            display: flex;
+            align-items: center;
+            z-index: 100;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .back-btn {
+            font-size: 1.2rem;
+            cursor: pointer;
+            margin-right: 15px;
+            color: white;
+            transition: opacity 0.2s;
+        }
+        
+        .back-btn:hover {
+            opacity: 0.8;
+        }
+
+        .header-title {
+            font-size: 1.2rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        /* --- Main Content Container --- */
+        .content-container {
+            width: 100%;
+            max-width: 800px;
+            background: white;
+            margin-top: 70px; /* Space for fixed header */
+            margin-bottom: 40px;
+            padding: 30px 25px;
+            border-radius: 0 0 20px 20px; /* Rounded bottom only on mobile */
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            animation: slideUp 0.4s ease-out;
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* --- Typography & Styling --- */
+        h1 {
+            font-size: 1.8rem;
+            color: var(--primary-green);
+            margin-bottom: 10px;
+            font-weight: 800;
+            text-align: center;
+        }
+
+        /* Badge style for Date */
+        .date-badge {
+            display: inline-block;
+            background-color: #e8f5e9; /* Light green bg */
+            color: var(--primary-green);
+            font-size: 0.85rem;
+            font-weight: 700;
+            padding: 5px 12px;
+            border-radius: 20px;
+            margin-bottom: 25px;
+            width: 100%;
+            text-align: center;
+        }
+
+        p {
+            margin-bottom: 15px;
+            color: var(--text-light);
+            font-size: 0.95rem;
+            text-align: left;
+        }
+
+        h3 {
+            color: var(--primary-green);
+            font-size: 1.2rem;
+            margin-top: 30px;
+            margin-bottom: 10px;
+            font-weight: 700;
+            border-bottom: 2px solid #eee;
+            padding-bottom: 5px;
+        }
+
+        h5 {
+            font-size: 0.9rem;
+            color: #d32f2f; /* Slight red for warnings */
+            margin-top: 10px;
+            margin-bottom: 15px;
+            font-weight: 600;
+            background-color: #ffebee;
+            padding: 10px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        ul {
+            padding-left: 20px;
+            margin-bottom: 15px;
+        }
+
+        li {
+            margin-bottom: 8px;
+            color: var(--text-light);
+            font-size: 0.95rem;
+        }
+
+        /* Highlights */
+        strong {
+            color: var(--text-dark);
+            font-weight: 700;
+        }
+
+        /* Contact Section */
+        .contact-box {
+            background-color: #f9f9f9;
+            border-left: 5px solid var(--primary-green);
+            padding: 15px;
+            margin-top: 20px;
+            border-radius: 5px;
+        }
+
+        /* Desktop Adjustment */
+        @media (min-width: 768px) {
+            .content-container {
+                margin-top: 90px;
+                border-radius: 20px;
+                padding: 50px;
+            }
+            h1 { font-size: 2.2rem; }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Fixed Header -->
+    <header class="app-header">
+        <i class="fas fa-arrow-left back-btn" onclick="window.location.href='register.html'"></i>
+        <div class="header-title">Terms of Service</div>
+    </header>
+
+    <!-- Scrollable Content -->
+    <div class="content-container">
+        <h1>ECOTRACK</h1>
+        <div class="date-badge">Effective Date: November 25, 2025</div>
+
+        <p>These Terms of Service (“Terms”) govern the use of Ecotrack: A Gamified Recycling Mobile Web App for Enhancing Waste Recycling Practices (“Ecotrack”, “we”, “us”, or “our”). By accessing or using Ecotrack, you agree to be bound by these Terms.</p>
+
+        <h3>1. About Ecotrack</h3>
+        <p>Ecotrack is a gamified mobile web application designed to promote proper recycling behavior through:</p>
+        <ul>
+            <li>Missions</li>
+            <li>Quizzes</li>
+            <li>Rewards</li>
+            <li>Leaderboards</li>
+            <li>Mini-games</li>
+        </ul>
+        <p>Users/facilitators may also submit:</p>
+        <ul>
+            <li>Photos</li>
+            <li>Recycling proof</li>
+            <li>Identification documents</li>
+        </ul>
+        <p>These are used for reward validation and account verification.</p>
+
+        <h3>2. Eligibility</h3>
+        <p>To create an account on Ecotrack, you must:</p>
+        <ul>
+            <li>Be at least 14 years old</li>
+            <li>Provide accurate information during registration</li>
+            <li>Agree to provide additional verification if required (e.g., ID images)</li>
+        </ul>
+
+        <h3>3. Account Creation & Verification</h3>
+        <p>To ensure fairness, prevent duplicate accounts, and avoid fraudulent reward claims, Ecotrack may require:</p>
+        <ul>
+            <li>A valid government-issued ID</li>
+            <li>A selfie for identity matching</li>
+            <li>Photos of recycling activities or items</li>
+            <li>Any proof needed to confirm that your submissions are genuine</li>
+        </ul>
+
+        <h5>Failure to provide accurate information or falsifying images may result in suspension or removal of your account.</h5>
+
+        <h3>4. User Responsibilities</h3>
+        <p>You agree NOT to:</p>
+        <ul>
+            <li>Upload false, misleading, or stolen identification images</li>
+            <li>Upload manipulated or AI-generated recycling proof</li>
+            <li>Attempt to cheat the gamification system</li>
+            <li>Use the app for unlawful purposes</li>
+            <li>Exploit bugs, glitches, or unauthorized tools</li>
+        </ul>
+
+        <h5>We reserve the right to investigate suspicious activity.</h5>
+
+        <h3>5. User Content & Image Submissions</h3>
+        <p>By submitting proof images or IDs, you:</p>
+        <ul>
+            <li>Confirm that the content is yours and does not violate anyone’s rights</li>
+            <li>Grant Ecotrack permission to process, verify, and store the images for validation and security</li>
+            <li>Allow us to analyze your recycling proof to award points or rewards</li>
+        </ul>
+        <p>We <strong>do NOT</strong> sell your images or share them with advertisers.</p>
+
+        <h3>6. Rewards & Points</h3>
+        <p>Earned points and rewards are subject to verification. Ecotrack may:</p>
+        <ul>
+            <li>Reject submissions that do not meet verification standards</li>
+            <li>Deduct points from fraudulent behavior</li>
+            <li>Change missions, scoring rules, or reward criteria without prior notice</li>
+        </ul>
+
+        <h3>7. Prohibited Conduct</h3>
+        <p>You must NOT:</p>
+        <ul>
+            <li>Create multiple accounts</li>
+            <li>Upload harmful content (malware, viruses, etc.)</li>
+            <li>Harass or use foul words</li>
+            <li>Attempt to hack, break, or reverse engineer the platform</li>
+        </ul>
+
+        <h3>8. Intellectual Property</h3>
+        <p>All app design, graphics, code, badges, icons, and game elements belong to Ecotrack. You may not:</p>
+        <ul>
+            <li>Copy</li>
+            <li>Modify</li>
+            <li>Redistribute</li>
+        </ul>
+        <p>Any assets without permission is prohibited.</p>
+
+        <h3>9. Limitation of Liability</h3>
+        <p>Ecotrack is provided “as is”. We are not responsible for:</p>
+        <ul>
+            <li>Device damage</li>
+            <li>Data loss</li>
+            <li>System downtime</li>
+            <li>User misconduct</li>
+            <li>Incorrect recycling information submitted by users</li>
+        </ul>
+
+        <h5>Your use of the service is at your own risk.</h5>
+
+        <h3>10. Account Termination</h3>
+        <p>We may suspend or terminate accounts for:</p>
+        <ul>
+            <li>Fraudulent submissions</li>
+            <li>Violations of the Terms</li>
+            <li>Abusive behavior</li>
+            <li>Illegal activities</li>
+        </ul>
+
+        <h3>11. Changes to the Terms</h3>
+        <p>We may update these Terms. Users will be notified of material changes. Continued use of the app means you accept the updated Terms.</p>
+
+        <h3>12. Contact Us</h3>
+        <div class="contact-box">
+            <p style="margin-bottom: 5px;">If you have questions regarding these terms:</p>
+            <strong><i class="fa-solid fa-envelope"></i> EcotrackSystem@gmail.com</strong>
+        </div>
+
+    </div>
+
+</body>
+</html>

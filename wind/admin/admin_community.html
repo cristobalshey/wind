@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EcoTrack - Community Chat</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <style>
+        :root {
+            --primary: #02451A;
+            --light-bg: #E8F5E9;
+            --white: #ffffff;
+            --text: #333;
+            --grey: #f4f6f8;
+            --sidebar-width: 280px;
+            --border: #e9ecef;
+            --card-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            --danger: #d32f2f;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Baloo Da 2', cursive;
+            background-color: var(--grey);
+            color: var(--text);
+        }
+
+        /* --- Sidebar --- */
+        .sidebar {
+            width: var(--sidebar-width);
+            background-color: var(--white);
+            height: 100vh;
+            position: fixed;
+            left: 0; top: 0;
+            border-right: 1px solid var(--border);
+            display: flex; flex-direction: column; padding: 25px 0; z-index: 100;
+            overflow-y: auto;
+        }
+
+        .sidebar-brand {
+            padding: 0 30px 25px 30px;
+            font-size: 2rem; font-weight: 800; color: var(--primary);
+            text-transform: uppercase; display: flex; align-items: center; gap: 12px;
+        }
+
+        .sidebar-logo-img { height: 2.2rem; margin-top: -10px; margin-bottom: 5px; width: auto; display: block; }
+
+        .nav-menu { list-style: none; flex: 1; display: flex; flex-direction: column; }
+        .nav-link {
+            display: flex; align-items: center; padding: 15px 30px;
+            color: #555; text-decoration: none; font-weight: 600;
+            font-size: 1.1rem; transition: all 0.2s; border-left: 5px solid transparent; 
+        }
+        .nav-link i { width: 30px; font-size: 1.3rem; margin-right: 12px; text-align: center; }
+        .nav-link:hover, .nav-link.active { background-color: var(--light-bg); color: var(--primary); border-left-color: var(--primary); }
+        .logout-item { margin-top: auto; border-top: 1px solid var(--border); padding-top: 15px; }
+        .logout-link { color: var(--danger) !important; }
+
+        /* --- Main Content --- */
+        .main { margin-left: var(--sidebar-width); padding: 30px 40px; width: calc(100% - var(--sidebar-width)); }
+
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; }
+        .title h1 { font-size: 2rem; font-weight: 800; line-height: 1.2; }
+        .title p { color: #666; margin-top: 5px; }
+        
+        .header-actions { display: flex; align-items: center; gap: 25px; }
+        .notif-btn { position: relative; color: #666; font-size: 1.4rem; transition: 0.2s; }
+        .notif-btn:hover { color: var(--primary); }
+        
+        .admin-profile { display: flex; align-items: center; gap: 15px; }
+        .admin-avatar { width: 45px; height: 45px; border-radius: 50%; object-fit: cover; border: 2px solid var(--primary); }
+
+        /* --- EcoChat Layout --- */
+        .chat-grid {
+            display: grid; grid-template-columns: 2.5fr 1fr; gap: 30px;
+            height: calc(100vh - 150px);
+        }
+
+        /* --- LEFT: Community Feed --- */
+        .feed-section { overflow-y: auto; padding-right: 10px; }
+        
+        .create-post {
+            background: var(--white); padding: 20px; border-radius: 15px;
+            box-shadow: var(--card-shadow); margin-bottom: 25px;
+            border: 1px solid var(--border);
+        }
+        .cp-header { font-weight: 700; color: var(--primary); margin-bottom: 10px; display: flex; gap: 10px; align-items: center; }
+        .cp-input {
+            width: 100%; border: 1px solid #ddd; border-radius: 10px; padding: 12px;
+            font-family: inherit; resize: none; outline: none; margin-bottom: 10px;
+        }
+        .cp-actions { display: flex; justify-content: space-between; align-items: center; }
+        .btn-post {
+            background: var(--primary); color: white; border: none; padding: 8px 20px;
+            border-radius: 20px; font-weight: 700; cursor: pointer; transition: 0.2s;
+        }
+        .btn-post:hover { background: #145231; }
+        .btn-post:disabled { background: #ccc; cursor: not-allowed; }
+
+        /* Image Preview Area */
+        #imagePreviewContainer { position: relative; display: none; width: 100px; height: 100px; margin-bottom: 10px; }
+        #imagePreview { width: 100%; height: 100%; object-fit: cover; border-radius: 10px; border: 1px solid #ddd; }
+        #removeImage {
+            position: absolute; top: -5px; right: -5px; background: var(--danger); color: white;
+            border-radius: 50%; width: 20px; height: 20px; text-align: center; line-height: 18px; cursor: pointer; font-size: 12px;
+        }
+
+        /* Feed Posts */
+        .post-card {
+            background: var(--white); padding: 20px; border-radius: 15px;
+            box-shadow: var(--card-shadow); margin-bottom: 20px; border: 1px solid var(--border);
+            position: relative;
+        }
+        .post-user { display: flex; gap: 12px; align-items: center; margin-bottom: 15px; }
+        .u-avatar { width: 40px; height: 40px; border-radius: 50%; background: #eee; object-fit: cover; }
+        .u-info h4 { font-size: 1rem; font-weight: 700; margin: 0; }
+        .u-info span { font-size: 0.8rem; color: #888; }
+        .badge-admin { background: var(--light-bg); color: var(--primary); padding: 2px 8px; border-radius: 10px; font-size: 0.7rem; margin-left: 5px; }
+
+        .post-content { color: #444; line-height: 1.5; margin-bottom: 15px; white-space: pre-wrap; }
+        .post-img { width: 100%; max-height: 300px; object-fit: cover; border-radius: 10px; margin-bottom: 15px; display: block; }
+
+        .post-footer { display: flex; gap: 20px; border-top: 1px solid #f0f0f0; padding-top: 12px; }
+        .action-btn { background: none; border: none; color: #666; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 6px; font-family: inherit; }
+        .action-btn:hover { color: var(--primary); }
+        .btn-delete { color: #d32f2f; margin-left: auto; }
+
+        .empty-feed { text-align: center; color: #999; margin-top: 50px; }
+
+        /* --- RIGHT: Direct Messages --- */
+        .messages-section {
+            background: var(--white); border-radius: 15px; box-shadow: var(--card-shadow);
+            border: 1px solid var(--border); display: flex; flex-direction: column;
+            overflow: hidden; max-height: 80vh;
+        }
+        .msg-header { padding: 15px 20px; border-bottom: 1px solid #eee; font-weight: 800; color: var(--primary); }
+        
+        .msg-list { flex: 1; overflow-y: auto; }
+        .msg-item {
+            padding: 15px 20px; display: flex; gap: 12px; align-items: center;
+            cursor: pointer; transition: 0.2s; border-bottom: 1px solid #f9f9f9;
+        }
+        .msg-item:hover { background: var(--light-bg); }
+        
+        .msg-avatar-wrap { position: relative; }
+        .status-dot {
+            width: 10px; height: 10px; background: #ccc; border: 2px solid white;
+            border-radius: 50%; position: absolute; bottom: 0; right: 0;
+        }
+        .status-dot.online { background: #2e7d32; }
+
+        .msg-details { flex: 1; overflow: hidden; }
+        .msg-name { font-weight: 700; font-size: 0.95rem; display: block; }
+        .msg-preview { font-size: 0.85rem; color: #777; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+
+        .empty-msgs { padding: 20px; text-align: center; color: #999; font-size: 0.9rem; }
+
+        /* --- CHAT BOX POPUP --- */
+        .chat-popup {
+            position: fixed; bottom: 0; right: 40px; width: 320px; height: 400px;
+            background: white; border-radius: 15px 15px 0 0;
+            box-shadow: 0 -5px 20px rgba(0,0,0,0.15);
+            display: none; flex-direction: column; z-index: 1000;
+            border: 1px solid #ddd;
+        }
+        .chat-popup.active { display: flex; }
+
+        .chat-head {
+            background: var(--primary); color: white; padding: 10px 15px;
+            border-radius: 14px 14px 0 0; display: flex; justify-content: space-between; align-items: center;
+            cursor: pointer;
+        }
+        .chat-body { flex: 1; background: #f5f5f5; padding: 15px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+        
+        .bubble { padding: 8px 12px; border-radius: 15px; max-width: 80%; font-size: 0.9rem; line-height: 1.4; }
+        .bubble-in { background: white; align-self: flex-start; border-bottom-left-radius: 2px; border: 1px solid #eee; }
+        .bubble-out { background: var(--light-bg); color: var(--primary); align-self: flex-end; border-bottom-right-radius: 2px; font-weight: 500; }
+
+        .chat-input-area { padding: 10px; background: white; border-top: 1px solid #eee; display: flex; gap: 8px; }
+        .chat-input { width: 100%; border: none; outline: none; font-family: inherit; }
+        .chat-send { background: none; border: none; color: var(--primary); cursor: pointer; font-size: 1.2rem; }
+        
+        .swal2-popup { font-family: 'Baloo Da 2', cursive !important; }
+
+        @media (max-width: 1000px) {
+            .chat-grid { grid-template-columns: 1fr; }
+            .messages-section { display: none; }
+        }
+    </style>
+</head>
+<body>
+
+    <nav class="sidebar">
+        <div class="sidebar-brand">
+            <img src="images/re.png" alt="Logo" class="sidebar-logo-img"> EcoTrack
+        </div>
+         <ul class="nav-menu">
+        <li class="nav-item"><a href="admin_dashboard.html" class="nav-link"><i class="fa-solid fa-gauge"></i> Dashboard</a></li>
+        <li class="nav-item"><a href="admin_user.html" class="nav-link"><i class="fa-solid fa-users"></i> Users</a></li>
+        <li class="nav-item"><a href="admin_moderator.html" class="nav-link"><i class="fa-solid fa-user-shield"></i> Moderators / Staff</a></li>
+        <li class="nav-item"><a href="admin_rewards.html" class="nav-link"><i class="fa-solid fa-gift"></i> Reward Redemption</a></li>
+        <li class="nav-item"><a href="admin_reports.html" class="nav-link "><i class="fa-solid fa-file-lines"></i> Reports</a></li>
+        <li class="nav-item"><a href="admin_projects.html" class="nav-link "><i class="fa-solid fa-diagram-project"></i> Project Creation</a></li>
+        <li class="nav-item"><a href="admin_community.html" class="nav-link active"><i class="fa-solid fa-comments"></i> Community</a></li>
+        <li class="nav-item"><a href="admin_budgets.html" class="nav-link"><i class="fa-solid fa-wallet"></i> Budgets</a></li>
+        <li class="nav-item logout-item"><a href="#" onclick="logout()" class="nav-link logout-link"><i class="fa-solid fa-right-from-bracket"></i> Logout</a></li>
+    </ul>
+    </nav>
+
+    <div class="main">
+        
+        <div class="header">
+            <div class="title">
+                <h1>EcoChat Community</h1>
+                <p>Public Feed & Direct Messages</p>
+            </div>
+            
+            <div class="header-actions">
+                <a href="#" class="notif-btn">
+                </a>
+                <div class="admin-profile">
+                </div>
+            </div>
+        </div>
+
+        <div class="chat-grid">
+            
+            <div class="feed-section">
+                
+                <div class="create-post">
+                    <div class="cp-header">
+                        <img src="https://ui-avatars.com/api/?name=Admin+User&background=02451A&color=fff" style="width:30px; border-radius:50%;">
+                        Create an Announcement
+                    </div>
+                    
+                    <textarea class="cp-input" id="postInput" rows="3" placeholder="What's happening in Brgy. Lagundi?"></textarea>
+                    
+                    <div id="imagePreviewContainer">
+                        <img id="imagePreview" src="#">
+                        <div id="removeImage" onclick="clearImage()">×</div>
+                    </div>
+                    
+                    <div class="cp-actions">
+                        <div style="font-size: 1.2rem; color: #888; cursor: pointer;">
+                            <input type="file" id="imageInput" accept="image/*" style="display: none;" onchange="previewImage()">
+                            <i class="fa-regular fa-image" title="Add Image" onclick="document.getElementById('imageInput').click()"></i>
+                        </div>
+                        <button class="btn-post" id="btnPost" onclick="createPost()">Post</button>
+                    </div>
+                </div>
+
+                <div id="feedContainer">
+                    <div class="empty-feed">
+                        <i class="fa-solid fa-spinner fa-spin" style="font-size: 2rem;"></i>
+                        <p>Loading posts...</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="messages-section">
+                <div class="msg-header">Direct Messages</div>
+                <div class="msg-list" id="msgList">
+                    <div class="empty-msgs">Loading messages...</div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <div class="chat-popup" id="chatPopup">
+        <div class="chat-head" onclick="closeChat()">
+            <span id="chatUser">Name</span>
+            <i class="fa-solid fa-xmark"></i>
+        </div>
+        <div class="chat-body" id="chatBody">
+            </div>
+        <form class="chat-input-area" onsubmit="sendMessage(event)">
+            <input type="text" class="chat-input" id="chatInput" placeholder="Type a message..." autocomplete="off">
+            <button type="submit" class="chat-send"><i class="fa-solid fa-paper-plane"></i></button>
+        </form>
+    </div>
+
+    <script>
+        // --- CONFIGURATION ---
+        const supabaseUrl = 'https://mkjtmkrtpgyclavfdirv.supabase.co';
+        const supabaseKey = 'sb_publishable_Qp0wsD7oPFqxETL6Eiar8g_Hca-_okH';
+        const supabase = window.supabase.createClient(supabaseUrl, supabaseKey);
+
+        let selectedImage = null;
+        let currentUser = null;
+        let currentChatId = null;
+
+        // --- 1. Init & Fetch ---
+        async function initPage() {
+            const { data: { session } } = await supabase.auth.getSession();
+            if (!session) {
+                window.location.href = 'login.html';
+                return;
+            }
+            currentUser = session.user;
+            
+            fetchPosts();
+            fetchMessageList();
+            subscribeRealtime();
+        }
+
+        // --- 2. Post Logic (Admin Announcements) ---
+        function previewImage() {
+            const fileInput = document.getElementById('imageInput');
+            if (fileInput.files && fileInput.files[0]) {
+                selectedImage = fileInput.files[0];
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    document.getElementById('imagePreview').src = e.target.result;
+                    document.getElementById('imagePreviewContainer').style.display = 'block';
+                }
+                reader.readAsDataURL(selectedImage);
+            }
+        }
+
+        function clearImage() {
+            selectedImage = null;
+            document.getElementById('imageInput').value = "";
+            document.getElementById('imagePreviewContainer').style.display = 'none';
+        }
+
+        async function createPost() {
+            const content = document.getElementById('postInput').value.trim();
+            if (!content && !selectedImage) return;
+
+            const btn = document.getElementById('btnPost');
+            btn.innerText = 'Posting...';
+            btn.disabled = true;
+
+            try {
+                let imageUrl = null;
+
+                if (selectedImage) {
+                    const fileName = `post_${Date.now()}_${selectedImage.name}`;
+                    const { error: uploadError } = await supabase.storage.from('community_images').upload(fileName, selectedImage);
+                    if (uploadError) throw uploadError;
+                    const { data } = supabase.storage.from('community_images').getPublicUrl(fileName);
+                    imageUrl = data.publicUrl;
+                }
+
+                const { error: dbError } = await supabase.from('community_posts').insert({
+                    user_id: currentUser.id,
+                    full_name: currentUser.user_metadata.full_name || 'Admin EcoTrack',
+                    content: content,
+                    image_url: imageUrl
+                });
+
+                if (dbError) throw dbError;
+
+                document.getElementById('postInput').value = '';
+                clearImage();
+                fetchPosts();
+                
+                Swal.fire({ icon: 'success', title: 'Posted!', toast: true, position: 'top-end', showConfirmButton: false, timer: 2000 });
+
+            } catch (err) {
+                Swal.fire({ icon: 'error', title: 'Failed', text: err.message });
+            } finally {
+                btn.innerText = 'Post';
+                btn.disabled = false;
+            }
+        }
+
+        async function fetchPosts() {
+            const container = document.getElementById('feedContainer');
+            const { data, error } = await supabase.from('community_posts').select('*').order('created_at', { ascending: false });
+
+            if (error) { container.innerHTML = `<p style="text-align:center; color:red;">Error loading posts.</p>`; return; }
+            if (data.length === 0) { container.innerHTML = `<div class="empty-feed"><i class="fa-regular fa-comments" style="font-size: 2rem;"></i><p>No posts yet.</p></div>`; return; }
+
+            container.innerHTML = '';
+            data.forEach(post => {
+                const date = new Date(post.created_at).toLocaleDateString() + ' ' + new Date(post.created_at).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+                const imgHTML = post.image_url ? `<img src="${post.image_url}" class="post-img" onclick="window.open(this.src)">` : '';
+                const deleteBtn = (post.user_id === currentUser.id) ? `<button class="action-btn btn-delete" onclick="deletePost('${post.id}')"><i class="fa-solid fa-trash"></i></button>` : '';
+
+                const html = `
+                    <div class="post-card">
+                        <div class="post-user">
+                            <img src="https://ui-avatars.com/api/?name=${post.full_name}&background=random" class="u-avatar">
+                            <div class="u-info">
+                                <h4>${post.full_name} <span class="badge-admin">Admin</span></h4>
+                                <span>${date}</span>
+                            </div>
+                        </div>
+                        <div class="post-content">${post.content || ''}</div>
+                        ${imgHTML}
+                        <div class="post-footer">
+                            <button class="action-btn"><i class="fa-regular fa-heart"></i> Like</button>
+                            ${deleteBtn}
+                        </div>
+                    </div>`;
+                container.innerHTML += html;
+            });
+        }
+
+        async function deletePost(id) {
+            if((await Swal.fire({title:'Delete post?', icon:'warning', showCancelButton:true})).isConfirmed) {
+                await supabase.from('community_posts').delete().eq('id', id);
+                fetchPosts();
+            }
+        }
+
+        // --- 3. Chat Logic (Fetch & Display) ---
+        
+        async function fetchMessageList() {
+            const listContainer = document.getElementById('msgList');
+            // Fetch messages not sent by admin to group by user
+            const { data, error } = await supabase
+                .from('direct_messages')
+                .select('*')
+                .neq('sender_id', currentUser.id) // Only getting messages sent TO me (Admin)
+                .order('created_at', { ascending: false });
+
+            if(!data || data.length === 0) {
+                listContainer.innerHTML = '<div class="empty-msgs">No messages found.</div>';
+                return;
+            }
+
+            // Group by User
+            const senders = {};
+            data.forEach(msg => {
+                if (!senders[msg.sender_id]) senders[msg.sender_id] = msg;
+            });
+
+            listContainer.innerHTML = '';
+            Object.values(senders).forEach(msg => {
+                const html = `
+                    <div class="msg-item" onclick="openChat('${msg.sender_id}', '${msg.sender_name}')">
+                        <div class="msg-avatar-wrap">
+                            <img src="https://ui-avatars.com/api/?name=${msg.sender_name}&background=random" class="u-avatar">
+                            <div class="status-dot online"></div>
+                        </div>
+                        <div class="msg-details">
+                            <span class="msg-name">${msg.sender_name}</span>
+                            <span class="msg-preview">${msg.message}</span>
+                        </div>
+                    </div>
+                `;
+                listContainer.innerHTML += html;
+            });
+        }
+
+        // Open Chat Modal & Load Conversation
+        async function openChat(userId, userName) {
+            const chatPopup = document.getElementById('chatPopup');
+            const chatUserLabel = document.getElementById('chatUser');
+            
+            chatPopup.classList.add('active');
+            chatUserLabel.innerText = userName;
+            currentChatId = userId;
+            
+            await loadChatMessages(userId);
+        }
+
+        function closeChat() {
+            document.getElementById('chatPopup').classList.remove('active');
+            currentChatId = null;
+        }
+
+        // Fetch Conversation (Me + Target User)
+        async function loadChatMessages(targetId) {
+            const chatBody = document.getElementById('chatBody');
+            chatBody.innerHTML = '<p style="text-align:center; padding:10px;">Loading...</p>';
+
+            // We need ALL messages where (sender=Me AND receiver=Target) OR (sender=Target)
+            // Simplified: Fetch all where sender is Me or Target. 
+            // NOTE: In a real production app with multiple admins, you'd need a receiver_id.
+            
+            const { data } = await supabase
+                .from('direct_messages')
+                .select('*')
+                .or(`sender_id.eq.${currentUser.id},sender_id.eq.${targetId}`)
+                .order('created_at', { ascending: true });
+
+            chatBody.innerHTML = '';
+            
+            if(data) {
+                data.forEach(msg => {
+                    // Because we are fetching broadly, filter manually:
+                    // Only show if it involves the currentChatId
+                    if(msg.sender_id === targetId || (msg.sender_id === currentUser.id)) {
+                         const type = (msg.sender_id === currentUser.id) ? 'bubble-out' : 'bubble-in';
+                         const bubble = `<div class="bubble ${type}">${msg.message}</div>`;
+                         chatBody.innerHTML += bubble;
+                    }
+                });
+                chatBody.scrollTop = chatBody.scrollHeight;
+            }
+        }
+
+        async function sendMessage(e) {
+            e.preventDefault();
+            const input = document.getElementById('chatInput');
+            const msg = input.value.trim();
+            if(!msg || !currentChatId) return;
+
+            // Optimistic UI
+            const bubble = document.createElement('div');
+            bubble.className = 'bubble bubble-out';
+            bubble.innerText = msg;
+            document.getElementById('chatBody').appendChild(bubble);
+            input.value = '';
+            document.getElementById('chatBody').scrollTop = document.getElementById('chatBody').scrollHeight;
+
+            // Send to DB
+            await supabase.from('direct_messages').insert({
+                sender_id: currentUser.id,
+                sender_name: currentUser.user_metadata.full_name || 'Admin',
+                message: msg
+                // Note: We are inferring receiver based on conversation flow for now
+            });
+        }
+
+        // --- 4. Realtime ---
+        function subscribeRealtime() {
+            supabase.channel('public:any')
+                .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'direct_messages' }, payload => {
+                    const newMsg = payload.new;
+                    
+                    // If chat is open and message belongs to this conversation
+                    if(currentChatId && (newMsg.sender_id === currentChatId || newMsg.sender_id === currentUser.id)) {
+                        // Avoid duplicates if I sent it (optimistic UI already handled it)
+                        if(newMsg.sender_id !== currentUser.id) {
+                            const bubble = `<div class="bubble bubble-in">${newMsg.message}</div>`;
+                            const chatBody = document.getElementById('chatBody');
+                            chatBody.insertAdjacentHTML('beforeend', bubble);
+                            chatBody.scrollTop = chatBody.scrollHeight;
+                        }
+                    } else {
+                        // Refresh list if new message comes in from someone else
+                        fetchMessageList();
+                    }
+                })
+                .subscribe();
+        }
+
+        async function logout() {
+        const result = await Swal.fire({
+            title: 'Logout?',
+            text: "Are you sure you want to sign out?",
+            icon: 'question',
+            showCancelButton: true,
+            confirmButtonColor: '#02451A',
+            cancelButtonColor: '#d33',
+            confirmButtonText: 'Yes, Logout'
+        });
+
+        if (result.isConfirmed) {
+            await supabase.auth.signOut();
+            window.location.href = "login.html";
+        }
+    }
+
+        initPage();
+    </script>
+</body>
+</html>

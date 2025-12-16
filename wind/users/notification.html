@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EcoTrack - Notifications</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <style>
+        :root {
+            --primary-green: #02451A;
+            --accent-green: #00E676; 
+            --white: #ffffff;
+            --text-dark: #333;
+            --card-shadow: 0 4px 12px rgba(0,0,0,0.08);
+            
+            /* Notification Types */
+            --bg-New: #E3F2FD; --text-New: #1565C0; 
+            --bg-Update: #FFF3E0; --text-Update: #EF6C00; 
+            --bg-Reward: #E8F5E9; --text-Reward: #2E7D32; 
+            --bg-Social: #FCE4EC; --text-Social: #C2185B; 
+            --bg-General: #F5F5F5; --text-General: #616161; 
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Baloo Da 2', cursive; background-color: #f8f9fa; color: var(--text-dark); min-height: 100vh; }
+
+        .top-header { position: sticky; top: 0; background-color: var(--white); padding: 15px 20px; display: flex; align-items: center; box-shadow: 0 2px 10px rgba(0,0,0,0.05); z-index: 100; }
+        .back-btn { font-size: 1.2rem; color: var(--text-dark); margin-right: 15px; text-decoration: none; }
+        .header-title { font-size: 1.4rem; font-weight: 800; color: var(--primary-green); text-transform: uppercase; }
+
+        .notification-container { padding: 20px; max-width: 600px; margin: 0 auto; width: 100%; }
+        .empty-state { text-align: center; color: #999; margin-top: 60px; font-weight: 600; }
+
+        .notify-card { background-color: var(--white); border-radius: 18px; padding: 18px; margin-bottom: 15px; box-shadow: var(--card-shadow); display: flex; align-items: flex-start; transition: transform 0.2s; border: 1px solid rgba(0,0,0,0.03); }
+        .notify-card:active { transform: scale(0.98); }
+
+        .notify-icon { width: 45px; height: 45px; border-radius: 14px; display: flex; justify-content: center; align-items: center; margin-right: 15px; font-size: 1.2rem; flex-shrink: 0; }
+
+        .type-new { background-color: var(--bg-New); color: var(--text-New); }
+        .type-update { background-color: var(--bg-Update); color: var(--text-Update); }
+        .type-reward { background-color: var(--bg-Reward); color: var(--text-Reward); }
+        .type-social { background-color: var(--bg-Social); color: var(--text-Social); }
+
+        .notify-info { flex: 1; }
+        .notify-title { font-weight: 800; font-size: 1rem; color: var(--text-dark); line-height: 1.2; margin-bottom: 4px; }
+        .notify-details { font-size: 0.85rem; color: #555; line-height: 1.4; }
+        .notify-date { font-size: 0.75rem; color: #aaa; margin-top: 8px; font-weight: 600; }
+    </style>
+</head>
+<body>
+
+    <div class="top-header">
+        <a href="javascript:history.back()" class="back-btn"><i class="fa-solid fa-arrow-left"></i></a> 
+        <div class="header-title">Notifications</div>
+    </div>
+
+    <div class="notification-container">
+        <div id="notificationList">
+            <div class="empty-state"><i class="fa-solid fa-spinner fa-spin"></i> Loading alerts...</div>
+        </div>
+    </div>
+
+<script>
+    const supabaseUrl = 'https://mkjtmkrtpgyclavfdirv.supabase.co';
+    const supabaseKey = 'sb_publishable_Qp0wsD7oPFqxETL6Eiar8g_Hca-_okH';
+    const supabase = window.supabase.createClient(supabaseUrl, supabaseKey);
+
+    let currentUser = null;
+    let notifications = [];
+
+    function formatDate(isoDate) {
+        const date = new Date(isoDate);
+        const now = new Date();
+        const diffDays = Math.floor(Math.abs(now - date) / (1000 * 60 * 60 * 24));
+        const timePart = date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+        if (diffDays === 0) return `Today • ${timePart}`;
+        if (diffDays === 1) return `Yesterday • ${timePart}`;
+        return `${date.toLocaleDateString([], { month: 'short', day: 'numeric' })} • ${timePart}`;
+    }
+
+    // 1. Process Processed Payouts (The Payout Logic you requested)
+    async function fetchPayoutAlerts() {
+        const payoutAlerts = [];
+        
+        // Fetch from processed_payouts table filtered by current user
+        const { data: payouts, error } = await supabase
+            .from('processed_payouts')
+            .select('*')
+            .eq('user_id', currentUser.id)
+            .order('processed_at', { ascending: false });
+
+        if (payouts) {
+            payouts.forEach(payout => {
+                payoutAlerts.push({
+                    timestamp: new Date(payout.processed_at).getTime(),
+                    title: 'Payout Processed! 💸',
+                    details: `Your reward of ₱${payout.peso_amount.toFixed(2)} (${payout.points_redeemed} PTS) has been processed. Ref No: ${payout.reference_number || 'N/A'}`,
+                    icon: 'fa-solid fa-money-bill-transfer',
+                    type: 'reward'
+                });
+            });
+        }
+        return payoutAlerts;
+    }
+
+    // 2. Mission/Redeem Status Updates from activity_logs
+    async function fetchActivityUpdates() {
+        const updates = [];
+        const { data: logs } = await supabase
+            .from('activity_logs')
+            .select('*')
+            .eq('user_id', currentUser.id)
+            .in('status', ['accepted', 'rejected', 'completed'])
+            .neq('activity_type', 'Redeem'); // Handle redemptions via the processed_payouts table instead
+
+        if (logs) {
+            logs.forEach(log => {
+                let title = '', details = '', icon = '', type = 'update';
+                
+                if (log.status === 'completed' || log.status === 'accepted') {
+                    title = 'Mission Approved!';
+                    details = `Your mission "${log.mission_title}" was verified. +${log.points_earned} PTS added!`;
+                    icon = 'fa-solid fa-certificate';
+                    type = 'reward';
+                } else if (log.status === 'rejected') {
+                    title = 'Mission Not Approved';
+                    details = `We couldn't verify your proof for "${log.mission_title}". Please try again.`;
+                    icon = 'fa-solid fa-circle-exclamation';
+                }
+
+                if (title) {
+                    updates.push({
+                        timestamp: new Date(log.created_at).getTime(),
+                        title: title, details: details, icon: icon, type: type
+                    });
+                }
+            });
+        }
+        return updates;
+    }
+
+    // 3. General Community Alerts
+    async function fetchSocialAlerts() {
+        const alerts = [];
+        const { data: posts } = await supabase
+            .from('community_posts')
+            .select('*')
+            .neq('user_id', currentUser.id)
+            .limit(3);
+
+        if (posts) {
+            posts.forEach(post => {
+                alerts.push({
+                    timestamp: new Date(post.created_at).getTime(),
+                    title: 'New Community Post',
+                    details: `${post.full_name} shared something new in the feed!`,
+                    icon: 'fa-solid fa-users',
+                    type: 'social'
+                });
+            });
+        }
+        return alerts;
+    }
+
+    async function loadNotifications() {
+        const [payouts, activities, social] = await Promise.all([
+            fetchPayoutAlerts(),
+            fetchActivityUpdates(),
+            fetchSocialAlerts()
+        ]);
+
+        notifications = [...payouts, ...activities, ...social].sort((a, b) => b.timestamp - a.timestamp);
+        renderNotifications();
+    }
+
+    function renderNotifications() {
+        const list = document.getElementById('notificationList');
+        if (notifications.length === 0) {
+            list.innerHTML = '<div class="empty-state">No new notifications.</div>';
+            return;
+        }
+
+        list.innerHTML = notifications.map(item => `
+            <div class="notify-card">
+                <div class="notify-icon type-${item.type}">
+                    <i class="${item.icon}"></i>
+                </div>
+                <div class="notify-info">
+                    <div class="notify-title">${item.title}</div>
+                    <div class="notify-details">${item.details}</div>
+                    <div class="notify-date">${formatDate(item.timestamp)}</div>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    async function init() {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (!session) { window.location.href = "login.html"; return; }
+        currentUser = session.user;
+        loadNotifications();
+    }
+    
+    init();
+</script>
+
+</body>
+</html>
