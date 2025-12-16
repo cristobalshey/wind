@@ -449,7 +449,7 @@
         const { error } = await supabase.auth.signOut();
         
         // Using the exact, unusual path requested: 'wind\users\login.html'
-        const redirectPath = '/wind/users/login.html'; 
+        const redirectPath = 'login.html'; 
 
         if (error) {
             console.error("Logout Error:", error.message);

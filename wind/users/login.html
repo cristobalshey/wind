@@ -49,7 +49,7 @@
         @media (min-width: 768px) { .header-bg { height: 40vh; padding: 0 50px; } .header-text { font-size: 42px; margin-bottom: 0; } .mascot-img { height: 400px; right: 20px; } }
         @media (min-width: 1200px) { .header-bg { height: 50vh; padding: 0 100px; } .header-text { font-size: 64px; max-width: 50%; } .mascot-img { height: 550px; right: 100px; bottom: -20px; } }
         
-        /* --- CUSTOM MODAL STYLES (NEW) --- */
+        /* --- CUSTOM MODAL STYLES (CENTERED & RESPONSIVE) --- */
         .custom-modal-overlay {
             position: fixed;
             top: 0; left: 0; right: 0; bottom: 0;
@@ -59,8 +59,7 @@
             align-items: center;
             z-index: 2000;
         }
-
-        .custom-modal-content {
+      .custom-modal-content {
     background: white;
     padding: 24px 20px;
     border-radius: 20px;
@@ -76,6 +75,7 @@
 
     animation: fadeIn 0.25s ease-out;
 }
+
 
         .modal-icon {
             font-size: 3rem;
@@ -118,18 +118,10 @@
             to { opacity: 1; transform: translateY(0); }
         }
         @media (max-width: 480px) {
-    .modal-title {
-        font-size: 1.2rem;
-    }
-
-    .modal-message {
-        font-size: 0.85rem;
-    }
-
-    .modal-icon {
-        font-size: 2.5rem;
-    }
-}
+            .modal-title { font-size: 1.2rem; }
+            .modal-message { font-size: 0.85rem; }
+            .modal-icon { font-size: 2.5rem; }
+        }
 
     </style>
 </head>
@@ -236,26 +228,11 @@
             modalOverlay.style.display = 'none';
         });
 
-        // --- 3. HELPER FUNCTION TO CHECK MODERATOR STATUS ---
-        async function isUserModerator(userId) {
-            const { data, error } = await supabase
-                .from('moderators')
-                .select('id') 
-                .eq('user_id', userId)
-                .limit(1);
-
-            if (error && error.code !== '42501') { 
-                console.error("Moderator check failed:", error); 
-                showCustomAlert('error', 'Check Failed', 'Could not verify user role. Logging in as standard user.');
-                return false; 
-            }
-
-            return data && data.length > 0;
-        }
-
-
-        // --- 4. HANDLE LOGIN ---
+        // --- 3. HANDLE LOGIN (REGULAR USER ONLY) ---
         const loginForm = document.getElementById('loginForm');
+        
+        // The default page for regular users
+        const defaultSuccessPage = "feed.html"; 
 
         loginForm.addEventListener('submit', async function(e) {
             e.preventDefault();
@@ -263,49 +240,32 @@
             const email = document.getElementById('email').value;
             const password = document.getElementById('password').value;
             
-            const defaultSuccessPage = "feed.html";
-            // Assuming login.html is in 'wind/users' and moderator folder is in 'wind/moderator'
-            const moderatorPage = "../moderator/moderator_dashboard.html"; 
-
             submitBtn.innerText = "Logging in...";
             submitBtn.disabled = true;
 
             // 1. Authenticate the user
-            const { data, error } = await supabase.auth.signInWithPassword({
+            const { error } = await supabase.auth.signInWithPassword({
                 email: email,
                 password: password,
             });
 
             if (error) {
                 // Use custom alert for login failure
-                showCustomAlert('error', 'Login Failed', error.message);
-                submitBtn.innerText = "LOGIN";
-                submitBtn.disabled = false;
-            } else if (data.user) {
-                const userId = data.user.id;
-                
-                // 2. Perform the moderator check
-                const isMod = await isUserModerator(userId);
-
-                if (isMod) {
-                    // 3. User is a moderator: Redirect to moderator area.
-                    showCustomAlert('success', 'Moderator Login', 'Redirecting to your dashboard...');
-                    setTimeout(() => {
-                        window.location.href = moderatorPage; 
-                    }, 1000); 
+                const displayMessage = error.message.includes('Invalid login credentials') 
+                    ? 'Invalid login credentials. Please check your email and password.' 
+                    : error.message;
                     
-                } else {
-                    // 4. User is a regular user: Allow entry.
-                    showCustomAlert('success', 'Login Successful', 'Redirecting to your user feed.');
-                    setTimeout(() => {
-                        window.location.href = defaultSuccessPage;
-                    }, 1000);
-                }
-            } else {
-                // Fallback
-                showCustomAlert('error', 'Login Error', 'An unexpected error occurred. Please try again.');
+                showCustomAlert('error', 'Login Failed', displayMessage);
                 submitBtn.innerText = "LOGIN";
                 submitBtn.disabled = false;
+            } else {
+                // 2. Login Successful for any authenticated user: Redirect to user feed.
+                showCustomAlert('success', 'Login Successful', 'Redirecting to your user feed.');
+                
+                // Use setTimeout to allow the user to see the successful modal before redirect
+                setTimeout(() => {
+                    window.location.href = defaultSuccessPage;
+                }, 1000);
             }
             
         });
